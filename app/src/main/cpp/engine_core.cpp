@@ -788,6 +788,10 @@ void engine_set_callbacks(void* jvm, void* espCallbackObj) {
         jclass cls = env->GetObjectClass(g_espGlobalRef);
         if (cls) {
             g_postInvalidateMid = env->GetMethodID(cls, "onEngineTick", "()V");
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+                g_postInvalidateMid = nullptr;
+            }
             env->DeleteLocalRef(cls);
         }
     }

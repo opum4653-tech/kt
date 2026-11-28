@@ -64,8 +64,12 @@ class FloatingMenuService : Service() {
         addMenuWindow()
         viewsAttached = true
 
-        AutoLogger.ensureStarted()
-        NativeEngine.start(espView)
+        try {
+            AutoLogger.ensureStarted()
+            NativeEngine.start(espView)
+        } catch (t: Throwable) {
+            try { AutoLogger.log("ENGINE_START_ERR ${t.javaClass.simpleName}: ${t.message}") } catch (_: Throwable) {}
+        }
         uiHandler.post(statusTicker)
     }
 
@@ -74,13 +78,13 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
-        NativeEngine.stop()
+        try { NativeEngine.stop() } catch (_: Throwable) {}
         if (ModConfig.logShieldActive) {
             Thread { NativeEngine.applyLogShield(false) }.start()
         }
-        removeViewSafe(espView)
-        removeViewSafe(floatIconView)
-        removeViewSafe(menuCardView)
+        if (::espView.isInitialized) removeViewSafe(espView)
+        if (::floatIconView.isInitialized) removeViewSafe(floatIconView)
+        if (::menuCardView.isInitialized) removeViewSafe(menuCardView)
         super.onDestroy()
     }
 
