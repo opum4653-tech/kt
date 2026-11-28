@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -24,7 +25,6 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
 import kotlin.math.abs
 
 class FloatingMenuService : Service() {
@@ -43,6 +43,7 @@ class FloatingMenuService : Service() {
     private lateinit var contentContainer: LinearLayout
     private var statusSummaryText: TextView? = null
     private var currentTab = 0
+    @Volatile private var viewsAttached = false
 
     private val uiHandler = Handler(Looper.getMainLooper())
     private val statusTicker = object : Runnable {
@@ -68,6 +69,7 @@ class FloatingMenuService : Service() {
         addEspWindow()
         addFloatingIconWindow()
         addMenuWindow()
+        viewsAttached = true
 
         scraper.start()
         uiHandler.post(statusTicker)
@@ -76,6 +78,7 @@ class FloatingMenuService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
+        viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
         scraper.stop()
         if (ModConfig.logShieldActive) {
@@ -107,7 +110,11 @@ class FloatingMenuService : Service() {
             .setContentText("KPM Pure JNI Overlay Active")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .build()
-        startForeground(101, n)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(101, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(101, n)
+        }
     }
 
     private fun overlayType(): Int {
@@ -188,7 +195,7 @@ class FloatingMenuService : Service() {
                         if (abs(dx) > 8 || abs(dy) > 8) moved = true
                         iconParams.x = startX + dx
                         iconParams.y = startY + dy
-                        wm.updateViewLayout(floatIconView, iconParams)
+                        if (viewsAttached) wm.updateViewLayout(floatIconView, iconParams)
                         return true
                     }
                     MotionEvent.ACTION_UP -> {
@@ -255,7 +262,7 @@ class FloatingMenuService : Service() {
                     MotionEvent.ACTION_MOVE -> {
                         menuParams.x = startX + (event.rawX - touchX).toInt()
                         menuParams.y = startY + (event.rawY - touchY).toInt()
-                        wm.updateViewLayout(menuCardView, menuParams)
+                        if (viewsAttached) wm.updateViewLayout(menuCardView, menuParams)
                         return true
                     }
                 }
@@ -382,7 +389,7 @@ class FloatingMenuService : Service() {
     private fun refreshStatusText() {
         val tv = statusSummaryText ?: return
         tv.text = buildString {
-            append("Brand:       NEW (v9-turbo)\n")
+            append("Brand:       NEW (v10-verified)\n")
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')

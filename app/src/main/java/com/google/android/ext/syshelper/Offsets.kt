@@ -31,6 +31,7 @@ object Offsets {
         const val NAME            = 0x498L
         const val WEAPON          = 0x608L
         const val PHYX_DATA       = 0x1D60L
+        const val PHYX_MAYBE_DEAD = 0x20L
         const val PHYX_IS_KNOCKED = 0x10L
     }
 

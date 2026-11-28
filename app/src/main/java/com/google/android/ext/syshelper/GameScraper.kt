@@ -76,12 +76,12 @@ class GameScraper(
         val footBone = BoneCache()
     }
 
-    private val pool = arrayOf(FrameState(), FrameState())
+    private val pool = Array(8) { FrameState() }
     private var poolIdx = 0
     @Volatile var latestFrame: FrameState? = null
         private set
 
-    private val vmPool = arrayOf(FloatArray(16), FloatArray(16))
+    private val vmPool = Array(4) { FloatArray(16) }
     private var vmPoolIdx = 0
     @Volatile var liveViewMatrix: FloatArray? = null
         private set
@@ -204,7 +204,7 @@ class GameScraper(
                         dst[i] = v
                     }
                     if (finite && isValidMatrixArray(dst)) {
-                        vmPoolIdx = 1 - vmPoolIdx
+                        vmPoolIdx = (vmPoolIdx + 1) and 3
                         liveViewMatrix = dst
                         onMatrixTick()
                     }
@@ -290,7 +290,7 @@ class GameScraper(
             }
             ModConfig.diagStage = "IDLE"
             val fs = pool[poolIdx]
-            poolIdx = 1 - poolIdx
+            poolIdx = (poolIdx + 1) and 7
             fs.inMatch = false
             fs.enemyCount = 0
             fs.localPlayer = 0L
@@ -308,7 +308,7 @@ class GameScraper(
         }
 
         val fs = pool[poolIdx]
-        poolIdx = 1 - poolIdx
+        poolIdx = (poolIdx + 1) and 7
         fs.inMatch = false
         fs.enemyCount = 0
         fs.localPlayer = 0L
@@ -539,9 +539,14 @@ class GameScraper(
                         if (!KpmNative.isValidPtr(meta.phyX)) {
                             meta.phyX = KpmNative.nativeReadLong(pid, playerAddr + Offsets.Player.PHYX_DATA)
                         }
+                        var isKnk = false
                         if (KpmNative.isValidPtr(meta.phyX)) {
-                            meta.lastKnocked = KpmNative.nativeReadByte(pid, meta.phyX + Offsets.Player.PHYX_IS_KNOCKED) > 0
+                            val md = KpmNative.nativeReadLong(pid, meta.phyX + Offsets.Player.PHYX_MAYBE_DEAD)
+                            if (KpmNative.isValidPtr(md)) {
+                                isKnk = KpmNative.nativeReadInt(pid, md + Offsets.Player.PHYX_IS_KNOCKED) == 8
+                            }
                         }
+                        meta.lastKnocked = isKnk
                     }
                 }
 
@@ -593,13 +598,9 @@ class GameScraper(
             baseIdx += 64
         }
 
-        // Re-read fresh ViewMatrix RIGHT AFTER reading all 3D enemy bones so frame + camera match identically!
+        // Re-read fresh ViewMatrix RIGHT AFTER reading all 3D enemy bones for synchronized AimBot
         if (KpmNative.isValidPtr(cachedCamIntPtr)) {
             tryMatrix(pid, cachedCamIntPtr, fs.viewMatrix)
-            val dst = vmPool[vmPoolIdx]
-            System.arraycopy(fs.viewMatrix, 0, dst, 0, 16)
-            vmPoolIdx = 1 - vmPoolIdx
-            liveViewMatrix = dst
         }
 
         fs.enemyCount = outCount

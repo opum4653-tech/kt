@@ -67,6 +67,7 @@ class EspOverlayView(
     private val pillRect = RectF()
     private val headXY = FloatArray(2)
     private val toeXY = FloatArray(2)
+    private val aimHeadXY = FloatArray(2)
     private val targetQ = FloatArray(4)
     private val nextQ = FloatArray(4)
 
@@ -113,9 +114,12 @@ class EspOverlayView(
                 continue
             }
             if (!QuaternionMath.worldToScreen(vm, e.toeX, e.toeY - 0.08f, e.toeZ, w, h, toeXY)) {
-                val estH = (1600f / max(1.5f, e.distance)).coerceIn(30f, h * 0.85f)
-                toeXY[0] = headXY[0]
-                toeXY[1] = headXY[1] + estH
+                if (!QuaternionMath.worldToScreen(vm, e.headX, e.headY - 1.8f, e.headZ, w, h, toeXY)) {
+                    val clipW = (vm[3] * e.headX + vm[7] * (e.headY + 0.18f) + vm[11] * e.headZ + vm[15]).coerceAtLeast(0.1f)
+                    val estH = ((h * 0.5f) * kotlin.math.abs(vm[5]) * 1.8f / clipW).coerceIn(16f, h.toFloat())
+                    toeXY[0] = headXY[0]
+                    toeXY[1] = headXY[1] + estH
+                }
             }
             drawnEnemies++
 
@@ -279,11 +283,11 @@ class EspOverlayView(
         w: Int, h: Int,
         cx: Float, cy: Float
     ): Float {
-        if (!QuaternionMath.worldToScreen(fs.viewMatrix, e.headX, e.headY, e.headZ, w, h, headXY)) {
+        if (!QuaternionMath.worldToScreen(fs.viewMatrix, e.headX, e.headY, e.headZ, w, h, aimHeadXY)) {
             return Float.MAX_VALUE
         }
-        val dx = headXY[0] - cx
-        val dy = headXY[1] - cy
+        val dx = aimHeadXY[0] - cx
+        val dy = aimHeadXY[1] - cy
         return sqrt((dx * dx + dy * dy).toDouble()).toFloat()
     }
 }

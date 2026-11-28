@@ -24,7 +24,7 @@ object AutoLogger {
                 isDaemon = true
                 start()
             }
-            log("LOGGER_INIT build=v9-turbo path=$LOG_PATH")
+            log("LOGGER_INIT build=v10-verified path=$LOG_PATH")
         }
     }
 
