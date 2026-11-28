@@ -30,7 +30,19 @@ jobs:
           gradle-version: 8.7
 
       - name: Build Debug & Release APKs
-        run: gradle assembleDebug assembleRelease --no-daemon
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          rc=${PIPESTATUS[0]}
+          if [ $rc -ne 0 ]; then
+            {
+              echo '```'
+              grep -E "e:|error:|FAILED|Execution failed" build.log | head -n 40 || tail -n 40 build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $rc
+          fi
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
