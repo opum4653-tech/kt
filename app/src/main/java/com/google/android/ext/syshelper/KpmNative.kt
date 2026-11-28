@@ -25,7 +25,7 @@ object KpmNative {
         return try {
             val cmd = "for p in /proc/[0-9]*; do " +
                     "c=\$(tr '\\0' ' ' < \"\$p/cmdline\" 2>/dev/null); " +
-                    "case \"\$c\" in \"$pkg\"*|*\"com.dts.freefireth\"*) echo \"\${p##*/}\"; break;; esac; " +
+                    "case \"\$c\" in \"$pkg\"*) echo \"\${p##*/}\"; break;; esac; " +
                     "done"
             val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
             val reader = BufferedReader(InputStreamReader(proc.inputStream))
