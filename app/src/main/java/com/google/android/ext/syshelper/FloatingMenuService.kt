@@ -324,7 +324,6 @@ class FloatingMenuService : Service() {
                 refreshStatusText()
             }
             1 -> {
-                addSwitch("Master Switch", ModConfig.masterEnabled) { ModConfig.masterEnabled = it }
                 addSwitch("ESP Box", ModConfig.espBox) { ModConfig.espBox = it }
                 addSwitch("ESP Line", ModConfig.espLine) { ModConfig.espLine = it }
                 addCycleButton(
@@ -368,14 +367,6 @@ class FloatingMenuService : Service() {
                     }.start()
                 }
                 contentContainer.addView(
-                    makeActionButton("Reset Guest Account", Color.rgb(210, 130, 30)).apply {
-                        setOnClickListener {
-                            Thread { KpmNative.resetGuestAccount() }.start()
-                            Toast.makeText(this@FloatingMenuService, "Guest files cleared", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                )
-                contentContainer.addView(
                     makeActionButton("Exit NEW Overlay", Color.rgb(200, 45, 65)).apply {
                         setOnClickListener { stopSelf() }
                     }
@@ -394,7 +385,6 @@ class FloatingMenuService : Service() {
             append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16))
             if (ModConfig.suDenied) append(" (GRANT SU!)")
             append('\n')
-            append("Master Mod:  ").append(if (ModConfig.masterEnabled) "ON" else "OFF").append('\n')
             append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE").append('\n')
             append("Enemies:     ").append(ModConfig.enemyCount).append('\n')
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")

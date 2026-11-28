@@ -121,18 +121,4 @@ object KpmNative {
             false
         }
     }
-
-    fun resetGuestAccount() {
-        try {
-            val cmd = """
-                am force-stop com.dts.freefiremax 2>/dev/null
-                rm -f /sdcard/com.garena.msdk/guest100067.dat 2>/dev/null
-                rm -f /storage/emulated/0/com.garena.msdk/guest100067.dat 2>/dev/null
-                rm -f /data/data/com.dts.freefiremax/shared_prefs/com.garena.msdk*.xml 2>/dev/null
-                rm -f /data/user/0/com.dts.freefiremax/shared_prefs/com.garena.msdk*.xml 2>/dev/null
-            """.trimIndent()
-            Runtime.getRuntime().exec(arrayOf("su", "-c", cmd)).waitFor()
-        } catch (_: Exception) {
-        }
-    }
 }

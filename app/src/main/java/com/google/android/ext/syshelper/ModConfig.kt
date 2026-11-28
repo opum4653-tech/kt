@@ -1,10 +1,7 @@
 package com.google.android.ext.syshelper
 
 object ModConfig {
-    // Master Switch (all features OFF by default, matching crack_master cfg.hpp)
-    @Volatile var masterEnabled = false
-
-    // ESP
+    // ESP (all OFF by default)
     @Volatile var espBox      = false
     @Volatile var espLine     = false
     @Volatile var espLineMode = 0 // 0=Top, 1=Center, 2=Bottom
@@ -40,7 +37,6 @@ object ModConfig {
     @Volatile var enemyCount      = 0
 
     fun anyFeatureEnabled(): Boolean {
-        if (!masterEnabled) return false
         return aimEnabled || espBox || espLine || espHealth || espDistance || espName || espCount
     }
 }
