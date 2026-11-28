@@ -192,17 +192,17 @@ static bool read_health_cached(int pid, const PlayerSpan& span, EnemyMeta& meta,
     if (!is_valid_ptr(hpObj)) return false;
     if (hpObj != meta.hpObj || !is_valid_ptr(meta.hpDatas) || !is_valid_ptr(meta.hpElem0)) {
         meta.hpObj   = hpObj;
-        meta.hpDatas = g_kpm.rpm<uint64_t>(pid, hpObj + Offsets::HP::LIST);
+        meta.hpDatas = g_kpm.rpm<uint64_t>(pid, hpObj + Offsets::HP::List);
         if (!is_valid_ptr(meta.hpDatas)) return false;
-        meta.hpElem0 = g_kpm.rpm<uint64_t>(pid, meta.hpDatas + Offsets::HP::ENTRY);
+        meta.hpElem0 = g_kpm.rpm<uint64_t>(pid, meta.hpDatas + Offsets::HP::Entry);
         meta.hpElem1 = g_kpm.rpm<uint64_t>(pid, meta.hpDatas + 0x28);
     }
     if (!is_valid_ptr(meta.hpElem0)) return false;
-    curHP = g_kpm.rpm<int32_t>(pid, meta.hpElem0 + Offsets::HP::VALUE);
+    curHP = g_kpm.rpm<int32_t>(pid, meta.hpElem0 + Offsets::HP::Value);
     maxHP = 200;
     bool maxRead = false;
     if (is_valid_ptr(meta.hpElem1)) {
-        int32_t m = g_kpm.rpm<int32_t>(pid, meta.hpElem1 + Offsets::HP::VALUE);
+        int32_t m = g_kpm.rpm<int32_t>(pid, meta.hpElem1 + Offsets::HP::Value);
         if (m >= 1 && m <= 1000) { maxHP = m; maxRead = true; }
     }
     if (maxHP < curHP) maxHP = curHP;
