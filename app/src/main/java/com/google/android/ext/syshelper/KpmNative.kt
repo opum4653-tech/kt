@@ -2,6 +2,9 @@ package com.google.android.ext.syshelper
 
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.net.Inet4Address
+import java.net.Inet6Address
+import java.net.InetAddress
 
 object KpmNative {
     init {
@@ -36,28 +39,66 @@ object KpmNative {
         }
     }
 
+    private val logShieldDomains = arrayOf(
+        "bdnetwork.ggpolarbear.com",
+        "bdnetwork.ggblueshark.com",
+        "bdevent.ggpolarbear.com",
+        "jncgkt.inapps.appsflyersdk.com",
+        "jncgkt.launches.appsflyersdk.com",
+        "firebase-settings.crashlytics.com",
+        "crashlyticsreports-pa.googleapis.com",
+        "firebaselogging-pa.googleapis.com",
+        "firebaselogging.googleapis.com",
+        "app-measurement.com",
+        "aaid.umeng.com",
+        "ulogs.umeng.com"
+    )
+
     fun applyLogShield(enable: Boolean): Boolean {
         return try {
             val cmd = if (enable) {
+                val v4 = LinkedHashSet<String>()
+                val v6 = LinkedHashSet<String>()
+                for (dom in logShieldDomains) {
+                    try {
+                        for (addr in InetAddress.getAllByName(dom)) {
+                            val host = addr.hostAddress ?: continue
+                            when (addr) {
+                                is Inet4Address -> v4.add(host)
+                                is Inet6Address -> v6.add(host.substringBefore('%'))
+                            }
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+                val v4Rules = v4.joinToString("\n") { "iptables -A NIN_LOG_SHIELD -d $it -j DROP 2>/dev/null" }
+                val v6Rules = v6.joinToString("\n") { "ip6tables -A NIN_LOG_SHIELD -d $it -j DROP 2>/dev/null" }
                 """
                 UID=$(awk '/^com\.dts\.freefiremax[[:space:]]/{print $2; exit}' /data/system/packages.list)
                 [ -z "${'$'}UID" ] && exit 1
                 echo "${'$'}UID" > /data/local/tmp/.ff_uid
-                iptables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j SYS_NET_FILTER 2>/dev/null || true
-                iptables -N SYS_NET_FILTER 2>/dev/null || true
-                iptables -F SYS_NET_FILTER
-                for d in crashsight.qq.com h.crashsight.qq.com bugly.qq.com android.bugly.qq.com tpns.qq.com sdk.tpns.qq.com beacons.gvt2.com app-measurement.com firebaselogging.googleapis.com crashlyticsreports-pa.googleapis.com log-sdk.garena.com dl.dir.freefiremobile.com; do
-                    iptables -A SYS_NET_FILTER -m string --string "${'$'}d" --algo bm -j DROP 2>/dev/null
-                done
-                iptables -A SYS_NET_FILTER -j RETURN
-                iptables -I OUTPUT 1 -m owner --uid-owner "${'$'}UID" -j SYS_NET_FILTER
+                iptables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD 2>/dev/null || true
+                iptables -N NIN_LOG_SHIELD 2>/dev/null || true
+                iptables -F NIN_LOG_SHIELD
+                $v4Rules
+                iptables -A NIN_LOG_SHIELD -j RETURN
+                iptables -I OUTPUT 1 -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD
+                ip6tables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD 2>/dev/null || true
+                ip6tables -N NIN_LOG_SHIELD 2>/dev/null || true
+                ip6tables -F NIN_LOG_SHIELD
+                $v6Rules
+                ip6tables -A NIN_LOG_SHIELD -j RETURN
+                ip6tables -I OUTPUT 1 -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD 2>/dev/null || true
                 """.trimIndent()
             } else {
                 """
                 UID=$(cat /data/local/tmp/.ff_uid 2>/dev/null)
-                [ -n "${'$'}UID" ] && iptables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j SYS_NET_FILTER 2>/dev/null || true
-                iptables -F SYS_NET_FILTER 2>/dev/null || true
-                iptables -X SYS_NET_FILTER 2>/dev/null || true
+                [ -n "${'$'}UID" ] && iptables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD 2>/dev/null || true
+                [ -n "${'$'}UID" ] && ip6tables -D OUTPUT -m owner --uid-owner "${'$'}UID" -j NIN_LOG_SHIELD 2>/dev/null || true
+                iptables -F NIN_LOG_SHIELD 2>/dev/null || true
+                iptables -X NIN_LOG_SHIELD 2>/dev/null || true
+                ip6tables -F NIN_LOG_SHIELD 2>/dev/null || true
+                ip6tables -X NIN_LOG_SHIELD 2>/dev/null || true
                 """.trimIndent()
             }
             val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
