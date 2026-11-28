@@ -78,7 +78,7 @@ class EspOverlayView(
         if (w > 0 && h > 0) {
             processAim(fs, w, h)
         }
-        postInvalidate()
+        postInvalidateOnAnimation()
     }
 
     override fun onDraw(canvas: Canvas) {

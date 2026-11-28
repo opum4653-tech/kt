@@ -11,8 +11,8 @@ android {
         applicationId = "com.google.android.ext.syshelper"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.3-fast"
+        versionCode = 4
+        versionName = "1.4-turbo"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

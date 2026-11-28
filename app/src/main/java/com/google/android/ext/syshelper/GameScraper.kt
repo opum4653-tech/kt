@@ -64,6 +64,12 @@ class GameScraper(
         var hpDatas: Long = 0L
         var hpElem0: Long = 0L
         var hpElem1: Long = 0L
+        var lastHp: Int = 200
+        var lastMaxHp: Int = 200
+        var lastHpValid: Boolean = false
+        var lastVisible: Boolean = true
+        var lastKnocked: Boolean = false
+        var lastMetaMs: Long = 0L
         var phyX: Long = 0L
         var uma: Long = 0L
         val headBone = BoneCache()
@@ -168,7 +174,7 @@ class GameScraper(
             } catch (_: Throwable) {
             }
             val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
-            val sleepMs = 4L - elapsedMs
+            val sleepMs = 2L - elapsedMs
             if (sleepMs > 0L) {
                 try {
                     Thread.sleep(sleepMs)
@@ -179,7 +185,7 @@ class GameScraper(
         }
     }
 
-    // Dedicated ~120-160 Hz ViewMatrix reader: 1 single prctl syscall per tick so camera turns stay glued to bodies
+    // Dedicated ~250-300 Hz ViewMatrix reader: 1 single prctl syscall per tick so speed hacks / camera turns stay glued to bodies
     private fun camLoop() {
         while (running) {
             val pid = cachedPid
@@ -204,7 +210,7 @@ class GameScraper(
                     }
                 }
                 try {
-                    Thread.sleep(6L)
+                    Thread.sleep(3L)
                 } catch (_: InterruptedException) {
                     break
                 }
@@ -495,14 +501,13 @@ class GameScraper(
                 }
 
                 // Teammate filter cached per enemy address
-                var isVisible = true
                 if (!meta.teamChecked) {
                     val avatar = spanLong(Offsets.Player.AVATAR)
                     if (KpmNative.isValidPtr(avatar)) {
                         val uma = KpmNative.nativeReadLong(pid, avatar + Offsets.Avatar.UMA)
                         if (KpmNative.isValidPtr(uma)) {
                             meta.uma = uma
-                            isVisible = KpmNative.nativeReadByte(pid, uma + Offsets.Avatar.UMA_VISIBLE) > 0
+                            meta.lastVisible = KpmNative.nativeReadByte(pid, uma + Offsets.Avatar.UMA_VISIBLE) > 0
                             val umaData = KpmNative.nativeReadLong(pid, uma + Offsets.Avatar.UMA_DATA)
                             if (KpmNative.isValidPtr(umaData)) {
                                 meta.isTeammate = KpmNative.nativeReadByte(pid, umaData + Offsets.Avatar.UMA_DATA_TEAMMATE) > 0
@@ -510,21 +515,41 @@ class GameScraper(
                             }
                         }
                     }
-                } else if (KpmNative.isValidPtr(meta.uma)) {
-                    isVisible = KpmNative.nativeReadByte(pid, meta.uma + Offsets.Avatar.UMA_VISIBLE) > 0
                 }
                 if (meta.isTeammate) {
                     cTeam++
                     continue
                 }
 
-                var hpValid = false
-                if (needHp) {
-                    hpValid = readHealthCached(pid, meta, hpPair)
-                    if (hpValid && hpPair[0] <= 0) {
-                        cHpZero++
-                        continue
+                // Refresh secondary fields (HP, Visibility, Knocked) every ~50ms so 3D bones run unthrottled at 100+ Hz
+                if (meta.lastMetaMs == 0L || nowMs - meta.lastMetaMs >= 50L) {
+                    meta.lastMetaMs = nowMs
+                    if (KpmNative.isValidPtr(meta.uma)) {
+                        meta.lastVisible = KpmNative.nativeReadByte(pid, meta.uma + Offsets.Avatar.UMA_VISIBLE) > 0
                     }
+                    if (needHp) {
+                        val hv = readHealthCached(pid, meta, hpPair)
+                        meta.lastHpValid = hv
+                        if (hv) {
+                            meta.lastHp = hpPair[0]
+                            meta.lastMaxHp = hpPair[1]
+                        }
+                    }
+                    if (needKnocked) {
+                        if (!KpmNative.isValidPtr(meta.phyX)) {
+                            meta.phyX = KpmNative.nativeReadLong(pid, playerAddr + Offsets.Player.PHYX_DATA)
+                        }
+                        if (KpmNative.isValidPtr(meta.phyX)) {
+                            meta.lastKnocked = KpmNative.nativeReadByte(pid, meta.phyX + Offsets.Player.PHYX_IS_KNOCKED) > 0
+                        }
+                    }
+                }
+
+                val isVisible = meta.lastVisible
+                val hpValid = meta.lastHpValid
+                if (needHp && hpValid && meta.lastHp <= 0) {
+                    cHpZero++
+                    continue
                 }
 
                 val headTF = spanLong(Offsets.Player.HEAD_TF)
@@ -546,15 +571,7 @@ class GameScraper(
                 val dist = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
                 if (!dist.isFinite() || dist > 600f) continue
 
-                var knocked = false
-                if (needKnocked) {
-                    if (!KpmNative.isValidPtr(meta.phyX)) {
-                        meta.phyX = KpmNative.nativeReadLong(pid, playerAddr + Offsets.Player.PHYX_DATA)
-                    }
-                    if (KpmNative.isValidPtr(meta.phyX)) {
-                        knocked = KpmNative.nativeReadByte(pid, meta.phyX + Offsets.Player.PHYX_IS_KNOCKED) > 0
-                    }
-                }
+                val knocked = meta.lastKnocked
 
                 if (needName && meta.name == null) {
                     meta.name = readName(pid)
@@ -565,8 +582,8 @@ class GameScraper(
                 rec.headX = tmpHead[0]; rec.headY = tmpHead[1]; rec.headZ = tmpHead[2]
                 rec.toeX = tmpToe[0];   rec.toeY = tmpToe[1];   rec.toeZ = tmpToe[2]
                 rec.distance = dist
-                rec.hp = if (hpValid) hpPair[0] else 200
-                rec.maxHp = if (hpValid) hpPair[1] else 200
+                rec.hp = if (hpValid) meta.lastHp else 200
+                rec.maxHp = if (hpValid) meta.lastMaxHp else 200
                 rec.isBot = spanByte(Offsets.Player.IS_BOT) != 0
                 rec.isKnocked = knocked
                 rec.isVisible = isVisible

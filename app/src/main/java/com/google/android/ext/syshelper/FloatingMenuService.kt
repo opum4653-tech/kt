@@ -60,7 +60,7 @@ class FloatingMenuService : Service() {
         lateinit var localEsp: EspOverlayView
         scraper = GameScraper(
             onFrame = { fs -> localEsp.onFrameUpdated(fs) },
-            onMatrixTick = { localEsp.postInvalidate() }
+            onMatrixTick = { localEsp.postInvalidateOnAnimation() }
         )
         localEsp = EspOverlayView(this, scraper)
         espView = localEsp
@@ -382,7 +382,7 @@ class FloatingMenuService : Service() {
     private fun refreshStatusText() {
         val tv = statusSummaryText ?: return
         tv.text = buildString {
-            append("Brand:       NEW (v8-fast)\n")
+            append("Brand:       NEW (v9-turbo)\n")
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')

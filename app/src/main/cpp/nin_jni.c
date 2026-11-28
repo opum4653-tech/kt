@@ -216,6 +216,55 @@ Java_com_google_android_ext_syshelper_KpmNative_nativeEvalTransform(
         return JNI_FALSE;
     }
 
+    // Fast batched path: 2 prctl syscalls total when rig fits inside 80 bones
+    if (index < 80) {
+        int32_t idxArr[80];
+        if (kpm_read_raw((uint32_t)pid, (uint64_t)indices, idxArr, sizeof(idxArr))) {
+            int chain[50];
+            int count = 0;
+            int minIdx = index;
+            int maxIdx = index;
+            int32_t cur = idxArr[index];
+            int inRange = 1;
+            while (count < 50 && cur >= 0 && cur <= 20000) {
+                if (cur >= 80) { inRange = 0; break; }
+                chain[count++] = cur;
+                if (cur < minIdx) minIdx = cur;
+                if (cur > maxIdx) maxIdx = cur;
+                cur = idxArr[cur];
+            }
+            if (inRange && cur < 0 && (maxIdx - minIdx + 1) <= 84) {
+                unity_tm_t batch[84];
+                uint32_t spanBytes = (uint32_t)(maxIdx - minIdx + 1) * 48U;
+                if (kpm_read_raw((uint32_t)pid, (uint64_t)matrices + (uint64_t)minIdx * 48ULL,
+                                 batch, spanBytes)) {
+                    float rx = batch[index - minIdx].px;
+                    float ry = batch[index - minIdx].py;
+                    float rz = batch[index - minIdx].pz;
+                    for (int k = 0; k < count; k++) {
+                        const unity_tm_t* b = &batch[chain[k] - minIdx];
+                        float vx = rx * b->sx;
+                        float vy = ry * b->sy;
+                        float vz = rz * b->sz;
+
+                        float tx = 2.0f * (b->qy * vz - b->qz * vy);
+                        float ty = 2.0f * (b->qz * vx - b->qx * vz);
+                        float tz = 2.0f * (b->qx * vy - b->qy * vx);
+
+                        rx = b->px + vx + b->qw * tx + (b->qy * tz - b->qz * ty);
+                        ry = b->py + vy + b->qw * ty + (b->qz * tx - b->qx * tz);
+                        rz = b->pz + vz + b->qw * tz + (b->qx * ty - b->qy * tx);
+                    }
+                    if (__builtin_isfinite(rx) && __builtin_isfinite(ry) && __builtin_isfinite(rz)) {
+                        jfloat res[3] = { rx, ry, rz };
+                        (*env)->SetFloatArrayRegion(env, outPos, 0, 3, res);
+                        return JNI_TRUE;
+                    }
+                }
+            }
+        }
+    }
+
     unity_tm_t tm;
     if (!kpm_read_raw((uint32_t)pid, (uint64_t)matrices + (uint64_t)index * 48ULL, &tm, sizeof(tm))) {
         return JNI_FALSE;
