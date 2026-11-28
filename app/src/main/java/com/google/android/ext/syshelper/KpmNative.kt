@@ -21,6 +21,20 @@ object KpmNative {
 
     fun isValidPtr(ptr: Long): Boolean = ptr > 0x10000L && ptr < 0x0000FFFFFFFFFFFFL
 
+    fun resolvePidSu(pkg: String): Int {
+        return try {
+            val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", "pidof $pkg"))
+            val reader = BufferedReader(InputStreamReader(proc.inputStream))
+            val line = reader.readLine()?.trim()
+            reader.close()
+            proc.waitFor()
+            if (line.isNullOrBlank()) return -1
+            line.split(' ')[0].toIntOrNull() ?: -1
+        } catch (_: Exception) {
+            -1
+        }
+    }
+
     fun resolveModuleBase(pid: Int, moduleName: String): Long {
         if (pid <= 0) return 0L
         return try {

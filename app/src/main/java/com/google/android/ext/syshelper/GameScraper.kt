@@ -53,6 +53,18 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
     private var il2cppBase = 0L
     private var lastBaseAttemptMs = 0L
     private var lastIdleCheckMs = 0L
+    private var lastSuPidAttemptMs = 0L
+
+    private fun resolveGamePid(nowMs: Long): Int {
+        var pid = KpmNative.nativeGetPid(GAME_PKG)
+        if (pid > 0) return pid
+        if (cachedPid > 0 && nowMs - lastSuPidAttemptMs < 2000L) return cachedPid
+        if (nowMs - lastSuPidAttemptMs >= 2000L) {
+            lastSuPidAttemptMs = nowMs
+            pid = KpmNative.resolvePidSu(GAME_PKG)
+        }
+        return pid
+    }
 
     // Reusable scratch buffers (only touched by worker thread)
     private val spanBuf = ByteArray(SPAN_SIZE)
@@ -123,9 +135,23 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 ModConfig.kpmActive = (kpmBits and 1) != 0
                 ModConfig.physWalk = (kpmBits and 2) != 0
                 if (ModConfig.kpmActive) {
-                    ModConfig.gamePid = KpmNative.nativeGetPid(GAME_PKG)
+                    val p = resolveGamePid(nowMs)
+                    if (p != cachedPid) {
+                        cachedPid = p
+                        il2cppBase = 0L
+                    }
+                    if (cachedPid > 0 && il2cppBase == 0L && nowMs - lastBaseAttemptMs >= 3000L) {
+                        lastBaseAttemptMs = nowMs
+                        il2cppBase = KpmNative.resolveModuleBase(cachedPid, "libil2cpp.so")
+                        ModConfig.suDenied = (il2cppBase == 0L)
+                    }
+                    ModConfig.gamePid = cachedPid
+                    ModConfig.il2cppBase = il2cppBase
                 } else {
+                    cachedPid = -1
+                    il2cppBase = 0L
                     ModConfig.gamePid = -1
+                    ModConfig.il2cppBase = 0L
                 }
             }
             val fs = pool[poolIdx]
@@ -164,7 +190,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val pid = KpmNative.nativeGetPid(GAME_PKG)
+        val pid = resolveGamePid(nowMs)
         if (pid <= 0) {
             cachedPid = -1
             il2cppBase = 0L
