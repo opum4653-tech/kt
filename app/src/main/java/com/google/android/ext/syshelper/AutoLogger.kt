@@ -24,7 +24,7 @@ object AutoLogger {
                 isDaemon = true
                 start()
             }
-            log("LOGGER_INIT build=v11-fastpid path=$LOG_PATH")
+            log("LOGGER_INIT build=v2.0-cpp-jni path=$LOG_PATH")
         }
     }
 

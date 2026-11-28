@@ -122,7 +122,7 @@ class MainActivity : Activity() {
 
     private fun refreshStatus() {
         val kpmBits = try {
-            KpmNative.nativeTestKpm()
+            NativeEngine.nativeTestKpm()
         } catch (_: Throwable) {
             0
         }

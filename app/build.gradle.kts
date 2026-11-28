@@ -11,8 +11,8 @@ android {
         applicationId = "com.google.android.ext.syshelper"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.6-fastpid"
+        versionCode = 7
+        versionName = "2.0-cpp-jni"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -20,8 +20,8 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_STL=none")
-                cFlags += listOf("-O3", "-fvisibility=hidden")
+                arguments += listOf("-DANDROID_STL=c++_static")
+                cppFlags += listOf("-std=c++17", "-O3", "-fno-rtti", "-fvisibility=hidden")
             }
         }
     }

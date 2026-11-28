@@ -33,7 +33,6 @@ class FloatingMenuService : Service() {
     }
 
     private lateinit var wm: WindowManager
-    private lateinit var scraper: GameScraper
     private lateinit var espView: EspOverlayView
     private lateinit var floatIconView: View
     private lateinit var menuCardView: View
@@ -58,13 +57,7 @@ class FloatingMenuService : Service() {
         startForegroundNotification()
 
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        lateinit var localEsp: EspOverlayView
-        scraper = GameScraper(
-            onFrame = { fs -> localEsp.onFrameUpdated(fs) },
-            onMatrixTick = { localEsp.postInvalidateOnAnimation() }
-        )
-        localEsp = EspOverlayView(this, scraper)
-        espView = localEsp
+        espView = EspOverlayView(this)
 
         addEspWindow()
         addFloatingIconWindow()
@@ -72,7 +65,7 @@ class FloatingMenuService : Service() {
         viewsAttached = true
 
         AutoLogger.ensureStarted()
-        scraper.start()
+        NativeEngine.start(espView)
         uiHandler.post(statusTicker)
     }
 
@@ -81,9 +74,9 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
-        scraper.stop()
+        NativeEngine.stop()
         if (ModConfig.logShieldActive) {
-            Thread { KpmNative.applyLogShield(false) }.start()
+            Thread { NativeEngine.applyLogShield(false) }.start()
         }
         removeViewSafe(espView)
         removeViewSafe(floatIconView)
@@ -336,46 +329,46 @@ class FloatingMenuService : Service() {
                 refreshStatusText()
             }
             1 -> {
-                addSwitch("ESP Box", ModConfig.espBox) { ModConfig.espBox = it }
-                addSwitch("ESP Line", ModConfig.espLine) { ModConfig.espLine = it }
+                addSwitch("ESP Box", ModConfig.espBox) { ModConfig.espBox = it; NativeEngine.syncConfig() }
+                addSwitch("ESP Line", ModConfig.espLine) { ModConfig.espLine = it; NativeEngine.syncConfig() }
                 addCycleButton(
                     "Line Anchor", arrayOf("Top", "Center", "Bottom"), ModConfig.espLineMode
                 ) { ModConfig.espLineMode = it }
-                addSwitch("Health Bar", ModConfig.espHealth) { ModConfig.espHealth = it }
-                addSwitch("Distance", ModConfig.espDistance) { ModConfig.espDistance = it }
-                addSwitch("Player Name", ModConfig.espName) { ModConfig.espName = it }
-                addSwitch("Enemy Count", ModConfig.espCount) { ModConfig.espCount = it }
+                addSwitch("Health Bar", ModConfig.espHealth) { ModConfig.espHealth = it; NativeEngine.syncConfig() }
+                addSwitch("Distance", ModConfig.espDistance) { ModConfig.espDistance = it; NativeEngine.syncConfig() }
+                addSwitch("Player Name", ModConfig.espName) { ModConfig.espName = it; NativeEngine.syncConfig() }
+                addSwitch("Enemy Count", ModConfig.espCount) { ModConfig.espCount = it; NativeEngine.syncConfig() }
                 addSwitch("Show Bots", ModConfig.espShowBots) { ModConfig.espShowBots = it }
                 addSlider("ESP Max Dist (m)", 50, 400, ModConfig.espMaxDist.toInt()) {
                     ModConfig.espMaxDist = it.toFloat()
                 }
             }
             2 -> {
-                addSwitch("Enable AimBot (Kotlin)", ModConfig.aimEnabled) { ModConfig.aimEnabled = it }
+                addSwitch("Enable AimBot (C++)", ModConfig.aimEnabled) { ModConfig.aimEnabled = it; NativeEngine.syncConfig() }
                 addSwitch("Show Aim FOV", ModConfig.aimShowFov) { ModConfig.aimShowFov = it }
                 addSlider("Aim FOV (px)", 40, 360, ModConfig.aimFov.toInt()) {
-                    ModConfig.aimFov = it.toFloat()
+                    ModConfig.aimFov = it.toFloat(); NativeEngine.syncConfig()
                 }
                 addSlider("Aim Smooth (%)", 10, 100, (ModConfig.aimSmooth * 100f).toInt()) {
-                    ModConfig.aimSmooth = it / 100f
+                    ModConfig.aimSmooth = it / 100f; NativeEngine.syncConfig()
                 }
                 addCycleButton(
                     "Aim Trigger", arrayOf("Always", "Fire", "Scope", "Fire|Scope"), ModConfig.aimTrigger
-                ) { ModConfig.aimTrigger = it }
+                ) { ModConfig.aimTrigger = it; NativeEngine.syncConfig() }
                 addCycleButton(
                     "Target Bone", arrayOf("Head", "Neck", "Chest"), ModConfig.aimBone
-                ) { ModConfig.aimBone = it }
-                addSwitch("Ignore Knocked", ModConfig.aimIgnoreKnocked) { ModConfig.aimIgnoreKnocked = it }
-                addSwitch("Ignore Bots", ModConfig.aimIgnoreBots) { ModConfig.aimIgnoreBots = it }
+                ) { ModConfig.aimBone = it; NativeEngine.syncConfig() }
+                addSwitch("Ignore Knocked", ModConfig.aimIgnoreKnocked) { ModConfig.aimIgnoreKnocked = it; NativeEngine.syncConfig() }
+                addSwitch("Ignore Bots", ModConfig.aimIgnoreBots) { ModConfig.aimIgnoreBots = it; NativeEngine.syncConfig() }
                 addSlider("Aim Max Dist (m)", 50, 300, ModConfig.aimMaxDist.toInt()) {
-                    ModConfig.aimMaxDist = it.toFloat()
+                    ModConfig.aimMaxDist = it.toFloat(); NativeEngine.syncConfig()
                 }
             }
             else -> {
                 addSwitch("Log Shield (iptables)", ModConfig.logShieldEnabled) { enable ->
                     ModConfig.logShieldEnabled = enable
                     Thread {
-                        ModConfig.logShieldActive = KpmNative.applyLogShield(enable)
+                        ModConfig.logShieldActive = NativeEngine.applyLogShield(enable)
                     }.start()
                 }
                 contentContainer.addView(
@@ -389,8 +382,9 @@ class FloatingMenuService : Service() {
 
     private fun refreshStatusText() {
         val tv = statusSummaryText ?: return
+        NativeEngine.refreshTelemetryFromActiveSlot()
         tv.text = buildString {
-            append("Brand:       NEW (v11-fastpid)\n")
+            append("Brand:       NEW (v2.0-cpp-jni)\n")
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')
@@ -399,7 +393,7 @@ class FloatingMenuService : Service() {
             append('\n')
             append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE")
             append(" [").append(ModConfig.diagStage).append("]\n")
-            append("Enemies:     ").append(ModConfig.enemyCount).append('\n')
+            append("Enemies:     ").append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")
         }
     }

@@ -35,6 +35,7 @@ object ModConfig {
     @Volatile var inMatch         = false
     @Volatile var logShieldActive = false
     @Volatile var enemyCount      = 0
+    @Volatile var loopMs          = 0
     @Volatile var diagStage       = "IDLE"
 
     fun anyFeatureEnabled(): Boolean {
