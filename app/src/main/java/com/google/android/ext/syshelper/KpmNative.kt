@@ -24,17 +24,27 @@ object KpmNative {
 
     fun resolvePidSu(pkg: String): Int {
         return try {
-            val cmd = "for p in /proc/[0-9]*; do " +
-                    "c=\$(tr '\\0' ' ' < \"\$p/cmdline\" 2>/dev/null); " +
-                    "case \"\$c\" in \"$pkg\"*) echo \"\${p##*/}\"; break;; esac; " +
-                    "done"
-            val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+            val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", "ps -A -o PID,NAME 2>/dev/null || ps -A"))
             val reader = BufferedReader(InputStreamReader(proc.inputStream))
-            val line = reader.readLine()?.trim()
+            var found = -1
+            while (true) {
+                val line = reader.readLine() ?: break
+                val trimmed = line.trim()
+                if (!trimmed.endsWith(" $pkg") && !trimmed.endsWith("\t$pkg")) continue
+                val parts = trimmed.split(' ', '\t')
+                for (part in parts) {
+                    if (part.isEmpty()) continue
+                    val p = part.toIntOrNull()
+                    if (p != null && p > 0) {
+                        found = p
+                        break
+                    }
+                }
+                if (found > 0) break
+            }
             reader.close()
             proc.waitFor()
-            if (line.isNullOrBlank()) return -1
-            line.toIntOrNull() ?: -1
+            found
         } catch (_: Exception) {
             -1
         }

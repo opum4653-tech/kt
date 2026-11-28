@@ -72,6 +72,7 @@ class GameScraper(
         var lastMetaMs: Long = 0L
         var phyX: Long = 0L
         var uma: Long = 0L
+        var headFailUntilMs: Long = 0L
         val headBone = BoneCache()
         val footBone = BoneCache()
     }
@@ -104,6 +105,7 @@ class GameScraper(
     private var lastIdleCheckMs = 0L
     private var lastLogMs = 0L
     private var lastLoggedStage = ""
+    @Volatile private var lastLoopMs = 0L
 
     private val metaCache = HashMap<Long, EnemyMeta>(64)
 
@@ -174,6 +176,7 @@ class GameScraper(
             } catch (_: Throwable) {
             }
             val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
+            lastLoopMs = elapsedMs
             val sleepMs = 2L - elapsedMs
             if (sleepMs > 0L) {
                 try {
@@ -557,11 +560,17 @@ class GameScraper(
                     continue
                 }
 
-                val headTF = spanLong(Offsets.Player.HEAD_TF)
-                if (!getNodePositionCached(pid, headTF, meta.headBone, tmpHead)) {
+                if (meta.headFailUntilMs > nowMs) {
                     cHeadFail++
                     continue
                 }
+                val headTF = spanLong(Offsets.Player.HEAD_TF)
+                if (!getNodePositionCached(pid, headTF, meta.headBone, tmpHead)) {
+                    meta.headFailUntilMs = nowMs + 500L
+                    cHeadFail++
+                    continue
+                }
+                meta.headFailUntilMs = 0L
 
                 val footTF = spanLong(Offsets.Player.FOOT_TF)
                 if (!getNodePositionCached(pid, footTF, meta.footBone, tmpToe)) {
@@ -611,7 +620,7 @@ class GameScraper(
             val e0 = fs.enemies[0]
             " e0=(${e0.headX.toInt()},${e0.headY.toInt()},${e0.headZ.toInt()} hp=${e0.hp} d=${e0.distance.toInt()}m)"
         } else ""
-        maybeLog(nowMs, "ACTIVE nv=$entryCount ptr=$cPtr span=$cSpan dead=$cDead team=$cTeam hp0=$cHpZero headFail=$cHeadFail out=$outCount$sample")
+        maybeLog(nowMs, "ACTIVE ms=${lastLoopMs} nv=$entryCount ptr=$cPtr span=$cSpan dead=$cDead team=$cTeam hp0=$cHpZero headFail=$cHeadFail out=$outCount$sample")
         latestFrame = fs
         onFrame(fs)
     }
