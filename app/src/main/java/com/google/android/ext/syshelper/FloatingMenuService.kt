@@ -386,7 +386,8 @@ class FloatingMenuService : Service() {
             append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16))
             if (ModConfig.suDenied) append(" (GRANT SU!)")
             append('\n')
-            append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE").append('\n')
+            append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE")
+            append(" [").append(ModConfig.diagStage).append("]\n")
             append("Enemies:     ").append(ModConfig.enemyCount).append('\n')
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")
         }

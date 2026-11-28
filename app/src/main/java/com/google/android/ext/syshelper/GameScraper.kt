@@ -185,6 +185,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             ModConfig.il2cppBase = 0L
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = "NO_KPM"
             latestFrame = fs
             onFrame(fs)
             return
@@ -199,6 +200,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             ModConfig.suDenied = false
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = "NO_PID"
             latestFrame = fs
             onFrame(fs)
             return
@@ -220,6 +222,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (il2cppBase == 0L) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = "NO_BASE"
             latestFrame = fs
             onFrame(fs)
             return
@@ -233,6 +236,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (!KpmNative.isValidPtr(baseGame) || !KpmNative.isValidPtr(matchPtr)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = "NO_CHAIN"
             latestFrame = fs
             onFrame(fs)
             return
@@ -246,6 +250,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (!matchActive || !KpmNative.isValidPtr(localPlayer) || !KpmNative.isValidPtr(playerDict)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = if (!KpmNative.isValidPtr(localPlayer)) "NO_LP" else if (!KpmNative.isValidPtr(playerDict)) "NO_DICT" else "LOBBY"
             latestFrame = fs
             onFrame(fs)
             return
@@ -254,6 +259,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (!resolveViewMatrix(pid, baseGame, localPlayer, fs.viewMatrix)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
+            ModConfig.diagStage = "NO_VM"
             latestFrame = fs
             onFrame(fs)
             return
@@ -368,6 +374,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         fs.enemyCount = outCount
         ModConfig.inMatch = true
         ModConfig.enemyCount = outCount
+        ModConfig.diagStage = "OK($outCount)"
         latestFrame = fs
         onFrame(fs)
     }

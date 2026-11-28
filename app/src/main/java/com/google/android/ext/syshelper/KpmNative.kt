@@ -42,16 +42,35 @@ object KpmNative {
     fun resolveModuleBase(pid: Int, moduleName: String): Long {
         if (pid <= 0) return 0L
         return try {
-            val cmd = "grep -m 1 '$moduleName' /proc/$pid/maps"
+            val cmd = "grep '$moduleName' /proc/$pid/maps"
             val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
             val reader = BufferedReader(InputStreamReader(proc.inputStream))
-            val line = reader.readLine()
+            val allLines = reader.readLines()
             reader.close()
             proc.waitFor()
-            if (line.isNullOrBlank()) return 0L
-            val dash = line.indexOf('-')
-            if (dash <= 0) return 0L
-            line.substring(0, dash).trim().toLong(16)
+
+            val elfCands = ArrayList<Long>()
+            var firstMatch = 0L
+            for (line in allLines) {
+                val dash = line.indexOf('-')
+                if (dash <= 0) continue
+                val start = line.substring(0, dash).trim().toLongOrNull(16) ?: continue
+                if (firstMatch == 0L) firstMatch = start
+                if (!line.contains(" r") || !line.contains("p ")) continue
+                val magic = nativeReadInt(pid, start)
+                if (magic == 0x464C457F && !elfCands.contains(start)) {
+                    elfCands.add(start)
+                }
+            }
+
+            for (cand in elfCands) {
+                val gf1 = nativeReadLong(pid, cand + Offsets.Base.GAME_FACADE)
+                if (gf1 > 0x10000000L) return cand
+                val gf2 = nativeReadLong(pid, cand + Offsets.Base.GAME_FACADE_ALT)
+                if (gf2 > 0x10000000L) return cand
+            }
+            if (elfCands.isNotEmpty()) return elfCands[0]
+            firstMatch
         } catch (_: Exception) {
             0L
         }
