@@ -32,13 +32,21 @@ jobs:
       - name: Build Debug & Release APKs
         shell: bash
         run: |
-          set -o pipefail
-          gradle assembleDebug assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
-          rc=${PIPESTATUS[0]}
+          set +e
+          gradle assembleDebug assembleRelease --no-daemon --console=plain > build.log 2>&1
+          rc=$?
+          cat build.log
           if [ $rc -ne 0 ]; then
+            ERRS=$(grep -E "^(e: |.*error: |FAILURE:|\\* What went wrong:|> Task .* FAILED)" build.log | head -n 25)
+            if [ -z "$ERRS" ]; then
+              ERRS=$(tail -n 25 build.log)
+            fi
+            while IFS= read -r line; do
+              echo "::error::$line"
+            done <<< "$ERRS"
             {
               echo '```'
-              grep -E "e:|error:|FAILED|Execution failed" build.log | head -n 40 || tail -n 40 build.log
+              echo "$ERRS"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
             exit $rc
