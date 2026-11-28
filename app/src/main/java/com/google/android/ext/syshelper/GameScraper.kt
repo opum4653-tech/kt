@@ -225,8 +225,12 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val matchPtr = resolveMatch(pid, il2cppBase)
-        if (!KpmNative.isValidPtr(matchPtr)) {
+        val chain = resolveChain(pid, il2cppBase)
+        val baseGame = chain[0]
+        val matchPtr = chain[1]
+        val localPlayer = chain[2]
+        val playerDict = chain[3]
+        if (!KpmNative.isValidPtr(baseGame) || !KpmNative.isValidPtr(matchPtr)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             latestFrame = fs
@@ -234,8 +238,12 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val matchRunning = KpmNative.nativeReadInt(pid, matchPtr + Offsets.Base.MATCH_IS_RUNNING)
-        if (matchRunning == 0) {
+        val msMatch = KpmNative.nativeReadInt(pid, matchPtr + Offsets.Base.MATCH_IS_RUNNING)
+        val msBase = KpmNative.nativeReadInt(pid, baseGame + Offsets.Base.MATCH_IS_RUNNING)
+        val matchActive = KpmNative.isValidPtr(localPlayer) ||
+                (msMatch == 1 || (msMatch != 4 && msMatch != 0)) ||
+                (msBase == 1)
+        if (!matchActive || !KpmNative.isValidPtr(localPlayer) || !KpmNative.isValidPtr(playerDict)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             latestFrame = fs
@@ -243,17 +251,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val localPlayer = KpmNative.nativeReadLong(pid, matchPtr + Offsets.Base.MATCH_LOCAL_PLAYER)
-        val playerDict = KpmNative.nativeReadLong(pid, matchPtr + Offsets.Base.MATCH_PLAYER_DICT)
-        if (!KpmNative.isValidPtr(localPlayer) || !KpmNative.isValidPtr(playerDict)) {
-            ModConfig.inMatch = false
-            ModConfig.enemyCount = 0
-            latestFrame = fs
-            onFrame(fs)
-            return
-        }
-
-        if (!resolveViewMatrix(pid, localPlayer, fs.viewMatrix)) {
+        if (!resolveViewMatrix(pid, baseGame, localPlayer, fs.viewMatrix)) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             latestFrame = fs
@@ -384,71 +382,105 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         return if (idx in 0 until SPAN_SIZE) (spanBuf[idx].toInt() and 0xFF) else 0
     }
 
-    private fun resolveMatch(pid: Int, base: Long): Long {
+    // Returns [baseGame, matchPtr, localPlayer, bestDict]
+    private fun resolveChain(pid: Int, base: Long): LongArray {
+        val out = LongArray(4)
+        var bestScore = -1
+
         val facadeOffsets = longArrayOf(Offsets.Base.GAME_FACADE, Offsets.Base.GAME_FACADE_ALT)
         val staticOffsets = longArrayOf(0x0L, 0x8L)
 
-        var bestMatch = 0L
-        var bestScore = -1
         for (fOff in facadeOffsets) {
-            val klass = KpmNative.nativeReadLong(pid, base + fOff)
-            if (!KpmNative.isValidPtr(klass)) continue
-            val staticFields = KpmNative.nativeReadLong(pid, klass + Offsets.Base.GAME_FACADE_P2)
-            if (!KpmNative.isValidPtr(staticFields)) continue
+            val directCell = KpmNative.nativeReadLong(pid, base + fOff)
+            if (!KpmNative.isValidPtr(directCell)) continue
+            val classCandidates = longArrayOf(directCell, KpmNative.nativeReadLong(pid, directCell))
 
-            for (sOff in staticOffsets) {
-                val baseGame = KpmNative.nativeReadLong(pid, staticFields + sOff)
-                if (!KpmNative.isValidPtr(baseGame)) continue
-                val match = KpmNative.nativeReadLong(pid, baseGame + Offsets.Base.BASE_GAME_MATCH)
-                if (!KpmNative.isValidPtr(match)) continue
+            for (gfClass in classCandidates) {
+                if (!KpmNative.isValidPtr(gfClass)) continue
+                val staticFields = KpmNative.nativeReadLong(pid, gfClass + Offsets.Base.GAME_FACADE_P2)
+                if (!KpmNative.isValidPtr(staticFields)) continue
 
-                val running = KpmNative.nativeReadInt(pid, match + Offsets.Base.MATCH_IS_RUNNING)
-                val localP = KpmNative.nativeReadLong(pid, match + Offsets.Base.MATCH_LOCAL_PLAYER)
-                val dict = KpmNative.nativeReadLong(pid, match + Offsets.Base.MATCH_PLAYER_DICT)
-                val cnt = if (KpmNative.isValidPtr(dict)) {
-                    KpmNative.nativeReadInt(pid, dict + Offsets.Dict.COUNT)
-                } else 0
+                for (sOff in staticOffsets) {
+                    val bg = KpmNative.nativeReadLong(pid, staticFields + sOff)
+                    if (!KpmNative.isValidPtr(bg)) continue
+                    val match = KpmNative.nativeReadLong(pid, bg + Offsets.Base.BASE_GAME_MATCH)
+                    if (!KpmNative.isValidPtr(match)) continue
 
-                var score = 0
-                if (running != 0) score += 2
-                if (KpmNative.isValidPtr(localP)) score += 3
-                if (cnt in 1..128) score += 4
-                if (score > bestScore && score >= 5) {
-                    bestScore = score
-                    bestMatch = match
+                    val lp = KpmNative.nativeReadLong(pid, match + Offsets.Base.MATCH_LOCAL_PLAYER)
+                    var score = if (KpmNative.isValidPtr(lp)) 1000 else 0
+
+                    val dictCandidates = longArrayOf(
+                        KpmNative.nativeReadLong(pid, bg + Offsets.Base.MATCH_PLAYER_DICT),
+                        KpmNative.nativeReadLong(pid, bg + 0xC8L),
+                        KpmNative.nativeReadLong(pid, match + Offsets.Base.MATCH_PLAYER_DICT),
+                        KpmNative.nativeReadLong(pid, match + 0xC8L)
+                    )
+                    var bestDict = 0L
+                    var bestDictCount = -1
+                    for (d in dictCandidates) {
+                        if (!KpmNative.isValidPtr(d)) continue
+                        val ent = KpmNative.nativeReadLong(pid, d + Offsets.Dict.ENTRIES)
+                        val cnt = KpmNative.nativeReadInt(pid, d + Offsets.Dict.COUNT)
+                        if (KpmNative.isValidPtr(ent) && cnt in 0..500 && cnt > bestDictCount) {
+                            bestDictCount = cnt
+                            bestDict = d
+                        }
+                    }
+                    if (bestDictCount > 0) {
+                        score += min(bestDictCount, 100) * 10
+                    }
+
+                    val ms = KpmNative.nativeReadInt(pid, match + Offsets.Base.MATCH_IS_RUNNING)
+                    if (ms == 1 || (ms != 0 && ms != 4)) score += 50
+
+                    if (score > bestScore) {
+                        bestScore = score
+                        out[0] = bg
+                        out[1] = match
+                        out[2] = lp
+                        out[3] = bestDict
+                    }
                 }
             }
         }
-        return bestMatch
+        return out
     }
 
-    private fun resolveViewMatrix(pid: Int, localPlayer: Long, outM: FloatArray): Boolean {
+    private fun tryMatrix(pid: Int, intPtr: Long, outM: FloatArray): Boolean {
+        if (!KpmNative.isValidPtr(intPtr)) return false
+        if (!KpmNative.nativeReadBuf(pid, intPtr + Offsets.Camera.MATRIX, matBuf, 64)) return false
+        matBB.position(0)
+        for (i in 0 until 16) {
+            val v = matBB.float
+            if (!v.isFinite()) return false
+            outM[i] = v
+        }
+        val col1 = abs(outM[0]) + abs(outM[4]) + abs(outM[8])
+        val col2 = abs(outM[1]) + abs(outM[5]) + abs(outM[9])
+        val col4 = abs(outM[3]) + abs(outM[7]) + abs(outM[11]) + abs(outM[15])
+        return col1 > 0.05f && col2 > 0.05f && col4 > 0.05f
+    }
+
+    private fun resolveViewMatrix(pid: Int, baseGame: Long, localPlayer: Long, outM: FloatArray): Boolean {
         val camObj = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.CAMERA)
-        if (!KpmNative.isValidPtr(camObj)) return false
-
-        val follows = longArrayOf(Offsets.Camera.FOLLOW, Offsets.Camera.FOLLOW_ALT)
-        for (fOff in follows) {
-            val camPtr = KpmNative.nativeReadLong(pid, camObj + fOff)
-            if (!KpmNative.isValidPtr(camPtr)) continue
-            val intPtr = KpmNative.nativeReadLong(pid, camPtr + Offsets.Camera.INT_PTR)
-            if (!KpmNative.isValidPtr(intPtr)) continue
-            if (!KpmNative.nativeReadBuf(pid, intPtr + Offsets.Camera.MATRIX, matBuf, 64)) continue
-
-            matBB.position(0)
-            var sum = 0f
-            var finite = true
-            for (i in 0 until 16) {
-                val v = matBB.float
-                if (!v.isFinite()) {
-                    finite = false
-                    break
-                }
-                outM[i] = v
-                sum += abs(v)
+        if (KpmNative.isValidPtr(camObj)) {
+            val follows = longArrayOf(Offsets.Camera.FOLLOW, Offsets.Camera.FOLLOW_ALT, 0x28L)
+            for (fOff in follows) {
+                val camPtr = KpmNative.nativeReadLong(pid, camObj + fOff)
+                if (!KpmNative.isValidPtr(camPtr)) continue
+                val intPtr = KpmNative.nativeReadLong(pid, camPtr + Offsets.Camera.INT_PTR)
+                if (tryMatrix(pid, intPtr, outM)) return true
             }
-            if (!finite || sum < 0.01f) continue
-            val wSum = abs(outM[3]) + abs(outM[7]) + abs(outM[11]) + abs(outM[15])
-            if (wSum >= 1e-4f) return true
+        }
+        val camMgr = KpmNative.nativeReadLong(pid, baseGame + 0xD8L)
+        if (KpmNative.isValidPtr(camMgr)) {
+            for (cOff in longArrayOf(0x20L, 0x28L)) {
+                val c = KpmNative.nativeReadLong(pid, camMgr + cOff)
+                if (KpmNative.isValidPtr(c)) {
+                    val intPtr = KpmNative.nativeReadLong(pid, c + 0x10L)
+                    if (tryMatrix(pid, intPtr, outM)) return true
+                }
+            }
         }
         return false
     }
