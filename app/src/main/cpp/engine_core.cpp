@@ -5,6 +5,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <jni.h>
 #include <mutex>
@@ -728,8 +729,11 @@ static void scraper_loop() {
 
         // Re-read ViewMatrix right after enemy loop for synchronized AimBot
         uint64_t camInt = g_cachedCamIntPtr.load(std::memory_order_relaxed);
-        if (is_valid_ptr(camInt)) {
-            try_matrix(pid, camInt, work.viewMatrix);
+        if (is_valid_ptr(camInt) && try_matrix(pid, camInt, work.viewMatrix)) {
+            Vec3 freshCam{};
+            if (get_camera_position(work.viewMatrix, freshCam)) {
+                work.camPos[0] = freshCam.x; work.camPos[1] = freshCam.y; work.camPos[2] = freshCam.z;
+            }
         }
 
         work.enemyCount = outCount;

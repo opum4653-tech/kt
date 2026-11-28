@@ -3,6 +3,7 @@
 // PURE JNI ZERO-COPY SHARED STATE (4-SLOT LOCK-FREE RING BUFFER)
 // ============================================================================
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 static constexpr int kMaxEnemies = 48;
