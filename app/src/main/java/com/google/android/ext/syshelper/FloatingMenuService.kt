@@ -379,7 +379,7 @@ class FloatingMenuService : Service() {
     private fun refreshStatusText() {
         val tv = statusSummaryText ?: return
         tv.text = buildString {
-            append("Brand:       NEW (Pure JNI)\n")
+            append("Brand:       NEW (v7-node10)\n")
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')

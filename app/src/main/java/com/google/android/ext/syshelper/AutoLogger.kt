@@ -24,7 +24,7 @@ object AutoLogger {
                 isDaemon = true
                 start()
             }
-            log("LOGGER_INIT path=$LOG_PATH")
+            log("LOGGER_INIT build=v7-node10 path=$LOG_PATH")
         }
     }
 
