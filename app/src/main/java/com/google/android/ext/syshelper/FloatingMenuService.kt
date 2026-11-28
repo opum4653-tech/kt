@@ -324,7 +324,7 @@ class FloatingMenuService : Service() {
                 refreshStatusText()
             }
             1 -> {
-                addSwitch("Enable ESP", ModConfig.espEnabled) { ModConfig.espEnabled = it }
+                addSwitch("Master Switch", ModConfig.masterEnabled) { ModConfig.masterEnabled = it }
                 addSwitch("ESP Box", ModConfig.espBox) { ModConfig.espBox = it }
                 addSwitch("ESP Line", ModConfig.espLine) { ModConfig.espLine = it }
                 addCycleButton(
@@ -391,7 +391,10 @@ class FloatingMenuService : Service() {
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')
-            append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16)).append('\n')
+            append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16))
+            if (ModConfig.suDenied) append(" (GRANT SU!)")
+            append('\n')
+            append("Master Mod:  ").append(if (ModConfig.masterEnabled) "ON" else "OFF").append('\n')
             append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE").append('\n')
             append("Enemies:     ").append(ModConfig.enemyCount).append('\n')
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")

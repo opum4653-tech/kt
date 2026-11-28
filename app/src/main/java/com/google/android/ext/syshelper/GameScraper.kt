@@ -51,6 +51,8 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
 
     private var cachedPid = -1
     private var il2cppBase = 0L
+    private var lastBaseAttemptMs = 0L
+    private var lastIdleCheckMs = 0L
 
     // Reusable scratch buffers (only touched by worker thread)
     private val spanBuf = ByteArray(SPAN_SIZE)
@@ -113,6 +115,31 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
     }
 
     private fun scrapeOnce() {
+        val nowMs = System.currentTimeMillis()
+        if (!ModConfig.anyFeatureEnabled()) {
+            if (nowMs - lastIdleCheckMs >= 500L) {
+                lastIdleCheckMs = nowMs
+                val kpmBits = KpmNative.nativeTestKpm()
+                ModConfig.kpmActive = (kpmBits and 1) != 0
+                ModConfig.physWalk = (kpmBits and 2) != 0
+                if (ModConfig.kpmActive) {
+                    ModConfig.gamePid = KpmNative.nativeGetPid(GAME_PKG)
+                } else {
+                    ModConfig.gamePid = -1
+                }
+            }
+            val fs = pool[poolIdx]
+            poolIdx = 1 - poolIdx
+            fs.inMatch = false
+            fs.enemyCount = 0
+            fs.localPlayer = 0L
+            ModConfig.inMatch = false
+            ModConfig.enemyCount = 0
+            latestFrame = fs
+            onFrame(fs)
+            return
+        }
+
         val kpmBits = KpmNative.nativeTestKpm()
         val kpmOk = (kpmBits and 1) != 0
         val physOk = (kpmBits and 2) != 0
@@ -143,6 +170,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             il2cppBase = 0L
             ModConfig.gamePid = -1
             ModConfig.il2cppBase = 0L
+            ModConfig.suDenied = false
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             latestFrame = fs
@@ -150,9 +178,15 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        if (pid != cachedPid || il2cppBase == 0L) {
+        if (pid != cachedPid) {
             cachedPid = pid
+            il2cppBase = 0L
+            lastBaseAttemptMs = 0L
+        }
+        if (il2cppBase == 0L && nowMs - lastBaseAttemptMs >= 3000L) {
+            lastBaseAttemptMs = nowMs
             il2cppBase = KpmNative.resolveModuleBase(pid, "libil2cpp.so")
+            ModConfig.suDenied = (il2cppBase == 0L)
         }
         ModConfig.gamePid = cachedPid
         ModConfig.il2cppBase = il2cppBase

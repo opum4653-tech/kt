@@ -90,7 +90,7 @@ class EspOverlayView(
         val cx = w * 0.5f
         val cy = h * 0.5f
 
-        if (ModConfig.aimEnabled && ModConfig.aimShowFov) {
+        if (ModConfig.masterEnabled && ModConfig.aimEnabled && ModConfig.aimShowFov) {
             fovPaint.color = if (lockedAddr != 0L) {
                 Color.argb(220, 255, 65, 90)
             } else {
@@ -100,7 +100,7 @@ class EspOverlayView(
         }
 
         val fs = scraper.latestFrame ?: return
-        if (!fs.inMatch || !ModConfig.espEnabled) return
+        if (!fs.inMatch || !ModConfig.masterEnabled) return
 
         var drawnEnemies = 0
         for (i in 0 until fs.enemyCount) {
@@ -194,7 +194,7 @@ class EspOverlayView(
     }
 
     private fun processAim(fs: GameScraper.FrameState, w: Int, h: Int) {
-        if (!ModConfig.aimEnabled || !fs.inMatch || fs.enemyCount <= 0) {
+        if (!ModConfig.masterEnabled || !ModConfig.aimEnabled || !fs.inMatch || fs.enemyCount <= 0) {
             lockedAddr = 0L
             return
         }
