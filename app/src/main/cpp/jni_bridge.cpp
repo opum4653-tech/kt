@@ -2,6 +2,7 @@
 // PURE JNI BRIDGE (C++ ENGINE <-> KOTLIN UI)
 // ============================================================================
 #include <jni.h>
+#include <cstddef>
 #include <cstdint>
 #include "engine_state.hpp"
 #include "kpm_client.hpp"

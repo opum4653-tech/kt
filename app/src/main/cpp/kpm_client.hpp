@@ -2,6 +2,7 @@
 // ============================================================================
 // NINMODS KPM CLIENT (0x4E41 + PRCTL_AUTH_KEY)
 // ============================================================================
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <sys/syscall.h>

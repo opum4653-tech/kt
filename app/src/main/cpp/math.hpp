@@ -3,6 +3,7 @@
 // UNITY TRANSFORM & QUATERNION MATH (C++ NATIVE)
 // ============================================================================
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include "kpm_client.hpp"
 
