@@ -322,6 +322,12 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (entryCount > 128) entryCount = 128
 
         var outCount = 0
+        var cPtr = 0
+        var cSpan = 0
+        var cDead = 0
+        var cTeam = 0
+        var cHpZero = 0
+        var cHeadFail = 0
         var baseIdx = 0
         while (baseIdx < entryCount && outCount < MAX_ENEMIES) {
             val batch = min(64, entryCount - baseIdx)
@@ -334,16 +340,20 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             for (i in 0 until batch) {
                 if (outCount >= MAX_ENEMIES) break
                 val off = i * Offsets.Dict.ENTRY_STRIDE
-                val hashCode = dictBB.getInt(off)
-                if (hashCode < 0) continue
                 val playerAddr = dictBB.getLong(off + 16)
-                if (!KpmNative.isValidPtr(playerAddr) || playerAddr == localPlayer) continue
+                if (playerAddr < 0x100000000L || !KpmNative.isValidPtr(playerAddr) || playerAddr == localPlayer) continue
+                cPtr++
 
                 if (!KpmNative.nativeReadBuf(pid, playerAddr + SPAN_START, spanBuf, SPAN_SIZE)) continue
-                if (spanByte(Offsets.Player.IS_DEAD) != 0) continue
+                cSpan++
+                if (spanByte(Offsets.Player.IS_DEAD) != 0) {
+                    cDead++
+                    continue
+                }
 
                 // Teammate & visibility filter
                 var isVisible = true
+                var isTeammate = false
                 val avatar = spanLong(Offsets.Player.AVATAR)
                 if (KpmNative.isValidPtr(avatar)) {
                     val uma = KpmNative.nativeReadLong(pid, avatar + Offsets.Avatar.UMA)
@@ -352,17 +362,28 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                         val umaData = KpmNative.nativeReadLong(pid, uma + Offsets.Avatar.UMA_DATA)
                         if (KpmNative.isValidPtr(umaData)) {
                             if (KpmNative.nativeReadByte(pid, umaData + Offsets.Avatar.UMA_DATA_TEAMMATE) > 0) {
-                                continue
+                                isTeammate = true
                             }
                         }
                     }
                 }
+                if (isTeammate) {
+                    cTeam++
+                    continue
+                }
 
-                if (!readHealth(pid, hpPair) || hpPair[0] <= 0) continue
+                val hpValid = readHealth(pid, hpPair)
+                if (hpValid && hpPair[0] <= 0) {
+                    cHpZero++
+                    continue
+                }
 
                 val headTF = spanLong(Offsets.Player.HEAD_TF)
                 val footTF = spanLong(Offsets.Player.FOOT_TF)
-                if (!getNodePosition(pid, headTF, tmpHead)) continue
+                if (!getNodePosition(pid, headTF, tmpHead)) {
+                    cHeadFail++
+                    continue
+                }
                 if (!getNodePosition(pid, footTF, tmpToe)) {
                     tmpToe[0] = tmpHead[0]
                     tmpToe[1] = tmpHead[1] - 1.65f
@@ -384,12 +405,12 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 rec.headX = tmpHead[0]; rec.headY = tmpHead[1]; rec.headZ = tmpHead[2]
                 rec.toeX = tmpToe[0];   rec.toeY = tmpToe[1];   rec.toeZ = tmpToe[2]
                 rec.distance = dist
-                rec.hp = hpPair[0]
-                rec.maxHp = hpPair[1]
+                rec.hp = if (hpValid) hpPair[0] else 200
+                rec.maxHp = if (hpValid) hpPair[1] else 200
                 rec.isBot = spanByte(Offsets.Player.IS_BOT) != 0
                 rec.isKnocked = knocked
                 rec.isVisible = isVisible
-                rec.hpValid = true
+                rec.hpValid = hpValid
                 rec.name = readName(pid)
             }
             baseIdx += 64
@@ -403,7 +424,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             val e0 = fs.enemies[0]
             " e0=(${e0.headX.toInt()},${e0.headY.toInt()},${e0.headZ.toInt()} hp=${e0.hp} d=${e0.distance.toInt()}m)"
         } else ""
-        maybeLog(nowMs, "ACTIVE pid=$pid base=0x${il2cppBase.toString(16)} bg=0x${baseGame.toString(16)} match=0x${matchPtr.toString(16)} lp=0x${localPlayer.toString(16)} dict=0x${playerDict.toString(16)} out=$outCount$sample")
+        maybeLog(nowMs, "ACTIVE nv=$entryCount ptr=$cPtr span=$cSpan dead=$cDead team=$cTeam hp0=$cHpZero headFail=$cHeadFail out=$outCount$sample")
         latestFrame = fs
         onFrame(fs)
     }
@@ -452,18 +473,35 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                         KpmNative.nativeReadLong(pid, match + 0xC8L)
                     )
                     var bestDict = 0L
-                    var bestDictCount = -1
+                    var bestDictScore = -1
+                    var bestDictCount = 0
                     for (d in dictCandidates) {
                         if (!KpmNative.isValidPtr(d)) continue
                         val ent = KpmNative.nativeReadLong(pid, d + Offsets.Dict.ENTRIES)
                         val cnt = KpmNative.nativeReadInt(pid, d + Offsets.Dict.COUNT)
-                        if (KpmNative.isValidPtr(ent) && cnt in 0..500 && cnt > bestDictCount) {
-                            bestDictCount = cnt
+                        if (!KpmNative.isValidPtr(ent) || cnt !in 0..500) continue
+                        var usable = 0
+                        val sampleN = min(cnt, 24)
+                        if (sampleN > 0 && KpmNative.nativeReadBuf(pid, ent + Offsets.Dict.ARRAY_HEADER, dictBuf, sampleN * Offsets.Dict.ENTRY_STRIDE)) {
+                            for (si in 0 until sampleN) {
+                                val ePtr = dictBB.getLong(si * Offsets.Dict.ENTRY_STRIDE + 16)
+                                if (ePtr < 0x100000000L || !KpmNative.isValidPtr(ePtr) || ePtr == lp) continue
+                                if (KpmNative.nativeReadByte(pid, ePtr + Offsets.Player.IS_DEAD) > 0) continue
+                                if (KpmNative.isValidPtr(KpmNative.nativeReadLong(pid, ePtr + Offsets.Player.HEAD_TF))) {
+                                    usable++
+                                    if (usable >= 8) break
+                                }
+                            }
+                        }
+                        val dScore = usable * 100 + min(cnt, 50)
+                        if (dScore > bestDictScore) {
+                            bestDictScore = dScore
                             bestDict = d
+                            bestDictCount = cnt
                         }
                     }
-                    if (bestDictCount > 0) {
-                        score += min(bestDictCount, 100) * 10
+                    if (bestDictScore > 0) {
+                        score += bestDictScore
                     }
 
                     val ms = KpmNative.nativeReadInt(pid, match + Offsets.Base.MATCH_IS_RUNNING)
