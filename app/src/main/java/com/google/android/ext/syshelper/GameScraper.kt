@@ -605,7 +605,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
 
     private fun getNodePosition(pid: Int, nodePtr: Long, outPos: FloatArray): Boolean {
         if (!KpmNative.isValidPtr(nodePtr)) return false
-        val tfPtr = KpmNative.nativeReadLong(pid, nodePtr + 0x8L)
+        val tfPtr = KpmNative.nativeReadLong(pid, nodePtr + 0x10L)
         return KpmNative.isValidPtr(tfPtr) && getPosition(pid, tfPtr, outPos)
     }
 
