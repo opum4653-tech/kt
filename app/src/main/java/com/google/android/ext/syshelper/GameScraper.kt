@@ -247,19 +247,8 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             for (i in 0 until 4) fs.curRot[i] = rotBB.float
         }
 
-        // Camera position
-        var camOk = false
-        val camObj = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.CAMERA)
-        if (KpmNative.isValidPtr(camObj)) {
-            var follow = KpmNative.nativeReadLong(pid, camObj + Offsets.Camera.FOLLOW)
-            if (!KpmNative.isValidPtr(follow)) {
-                follow = KpmNative.nativeReadLong(pid, camObj + Offsets.Camera.FOLLOW_ALT)
-            }
-            if (KpmNative.isValidPtr(follow) && getPosition(pid, follow, fs.camPos)) {
-                camOk = true
-            }
-        }
-        if (!camOk) {
+        // Camera position derived directly from ViewMatrix (exact match to crack_master math.hpp)
+        if (!QuaternionMath.getCameraPosition(fs.viewMatrix, fs.camPos)) {
             val localHead = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.HEAD_TF)
             if (!getNodePosition(pid, localHead, fs.camPos)) {
                 fs.camPos[0] = 0f; fs.camPos[1] = 0f; fs.camPos[2] = 0f

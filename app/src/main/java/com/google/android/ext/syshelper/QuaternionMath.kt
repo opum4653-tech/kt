@@ -26,6 +26,28 @@ object QuaternionMath {
         return true
     }
 
+    fun getCameraPosition(m: FloatArray, outPos: FloatArray): Boolean {
+        val a11 = m[0]; val a12 = m[4]; val a13 = m[8];  val b1 = -m[12]
+        val a21 = m[1]; val a22 = m[5]; val a23 = m[9];  val b2 = -m[13]
+        val a31 = m[3]; val a32 = m[7]; val a33 = m[11]; val b3 = -m[15]
+
+        val det = a11 * (a22 * a33 - a23 * a32) -
+                a12 * (a21 * a33 - a23 * a31) +
+                a13 * (a21 * a32 - a22 * a31)
+        if (kotlin.math.abs(det) < 1e-4f || !det.isFinite()) return false
+        val inv = 1.0f / det
+
+        val cx = (b1 * (a22 * a33 - a23 * a32) - a12 * (b2 * a33 - a23 * b3) + a13 * (b2 * a32 - a22 * b3)) * inv
+        val cy = (a11 * (b2 * a33 - a23 * b3) - b1 * (a21 * a33 - a23 * a31) + a13 * (a21 * b3 - b2 * a31)) * inv
+        val cz = (a11 * (a22 * b3 - b2 * a32) - a12 * (a21 * b3 - b2 * a31) + b1 * (a21 * a32 - a22 * a31)) * inv
+        if (!cx.isFinite() || !cy.isFinite() || !cz.isFinite()) return false
+
+        outPos[0] = cx
+        outPos[1] = cy
+        outPos[2] = cz
+        return true
+    }
+
     fun lookRotation(dx: Float, dy: Float, dz: Float, outQ: FloatArray): Boolean {
         val lenSq = dx * dx + dy * dy + dz * dz
         if (lenSq < 1e-8f) return false
