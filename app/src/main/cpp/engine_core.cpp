@@ -336,7 +336,8 @@ static bool resolve_view_matrix(int pid, uint64_t bg, uint64_t lp, float outM[16
 
     uint64_t camMgr = g_kpm.rpm<uint64_t>(pid, bg + 0xD8);
     if (is_valid_ptr(camMgr)) {
-        for (uintptr_t cOff : { uintptr_t(0x20), uintptr_t(0x28) }) {
+        const uintptr_t camOffs[2] = { 0x20, 0x28 };
+        for (uintptr_t cOff : camOffs) {
             uint64_t c = g_kpm.rpm<uint64_t>(pid, camMgr + cOff);
             if (is_valid_ptr(c)) {
                 uint64_t intPtr = g_kpm.rpm<uint64_t>(pid, c + 0x10);

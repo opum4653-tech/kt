@@ -82,11 +82,11 @@ struct EngineConfig {
 };
 
 struct SharedHub {
-    SharedFrame        slots[kNumSlots]{};
+    SharedFrame        slots[kNumSlots];
     std::atomic<int>   activeSlot{0};
-    float              liveVm[kNumSlots][16]{};
+    float              liveVm[kNumSlots][16];
     std::atomic<int>   activeVmSlot{0};
-    EngineConfig       cfg{};
+    EngineConfig       cfg;
 };
 
 extern SharedHub g_hub;
