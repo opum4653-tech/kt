@@ -112,7 +112,9 @@ class EspOverlayView(
                 continue
             }
             if (!QuaternionMath.worldToScreen(fs.viewMatrix, e.toeX, e.toeY - 0.08f, e.toeZ, w, h, toeXY)) {
-                continue
+                val estH = (1600f / max(1.5f, e.distance)).coerceIn(30f, h * 0.85f)
+                toeXY[0] = headXY[0]
+                toeXY[1] = headXY[1] + estH
             }
             drawnEnemies++
 

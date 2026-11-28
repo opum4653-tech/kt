@@ -104,6 +104,13 @@ class MainActivity : Activity() {
             return
         }
 
+        Thread {
+            try {
+                Runtime.getRuntime().exec(arrayOf("su", "-c", "id")).waitFor()
+            } catch (_: Exception) {
+            }
+        }.start()
+
         val svc = Intent(this, FloatingMenuService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(svc)
