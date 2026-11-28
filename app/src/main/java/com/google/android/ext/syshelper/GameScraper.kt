@@ -2,11 +2,15 @@ package com.google.android.ext.syshelper
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.HashMap
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sqrt
 
-class GameScraper(private val onFrame: (FrameState) -> Unit) {
+class GameScraper(
+    private val onFrame: (FrameState) -> Unit,
+    private val onMatrixTick: () -> Unit
+) {
     companion object {
         const val MAX_ENEMIES = 48
         private const val GAME_PKG = "com.dts.freefiremax"
@@ -41,21 +45,80 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         val enemies = Array(MAX_ENEMIES) { Enemy() }
     }
 
+    private class BoneCache {
+        var nodePtr: Long = 0L
+        var matrices: Long = 0L
+        var indices: Long = 0L
+        var index: Int = -1
+        fun valid(node: Long): Boolean = node == nodePtr && matrices != 0L && indices != 0L && index >= 0
+        fun reset() {
+            nodePtr = 0L; matrices = 0L; indices = 0L; index = -1
+        }
+    }
+
+    private class EnemyMeta {
+        var name: String? = null
+        var teamChecked: Boolean = false
+        var isTeammate: Boolean = false
+        var hpObj: Long = 0L
+        var hpDatas: Long = 0L
+        var hpElem0: Long = 0L
+        var hpElem1: Long = 0L
+        var phyX: Long = 0L
+        var uma: Long = 0L
+        val headBone = BoneCache()
+        val footBone = BoneCache()
+    }
+
     private val pool = arrayOf(FrameState(), FrameState())
     private var poolIdx = 0
     @Volatile var latestFrame: FrameState? = null
         private set
 
+    private val vmPool = arrayOf(FloatArray(16), FloatArray(16))
+    private var vmPoolIdx = 0
+    @Volatile var liveViewMatrix: FloatArray? = null
+        private set
+
     @Volatile private var running = false
     private var worker: Thread? = null
+    private var camWorker: Thread? = null
 
-    private var cachedPid = -1
-    private var il2cppBase = 0L
+    @Volatile private var cachedPid = -1
+    @Volatile private var il2cppBase = 0L
+    @Volatile private var cachedCamIntPtr = 0L
+
+    private var cachedBg = 0L
+    private var cachedMatch = 0L
+    private var cachedLp = 0L
+    private var cachedDict = 0L
+    private var lastPidCheckMs = 0L
     private var lastBaseAttemptMs = 0L
+    private var lastChainCheckMs = 0L
     private var lastIdleCheckMs = 0L
-    private var lastSuPidAttemptMs = 0L
     private var lastLogMs = 0L
     private var lastLoggedStage = ""
+
+    private val metaCache = HashMap<Long, EnemyMeta>(64)
+
+    // Reusable scratch buffers (only touched by worker thread)
+    private val spanBuf = ByteArray(SPAN_SIZE)
+    private val spanBB = ByteBuffer.wrap(spanBuf).order(ByteOrder.LITTLE_ENDIAN)
+    private val dictBuf = ByteArray(64 * Offsets.Dict.ENTRY_STRIDE)
+    private val dictBB = ByteBuffer.wrap(dictBuf).order(ByteOrder.LITTLE_ENDIAN)
+    private val matBuf = ByteArray(64)
+    private val matBB = ByteBuffer.wrap(matBuf).order(ByteOrder.LITTLE_ENDIAN)
+    private val rotBuf = ByteArray(16)
+    private val rotBB = ByteBuffer.wrap(rotBuf).order(ByteOrder.LITTLE_ENDIAN)
+    private val strBuf = ByteArray(128)
+    private val tmpHead = FloatArray(3)
+    private val tmpToe = FloatArray(3)
+    private val hpPair = IntArray(2)
+    private val fsProbeVm = FloatArray(16)
+
+    // Fast camera thread dedicated buffers
+    private val camMatBuf = ByteArray(64)
+    private val camMatBB = ByteBuffer.wrap(camMatBuf).order(ByteOrder.LITTLE_ENDIAN)
 
     private fun maybeLog(nowMs: Long, msg: String) {
         if (ModConfig.diagStage != lastLoggedStage || nowMs - lastLogMs >= 1000L) {
@@ -65,39 +128,16 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         }
     }
 
-    private fun resolveGamePid(nowMs: Long): Int {
-        var pid = KpmNative.nativeGetPid(GAME_PKG)
-        if (pid > 0) return pid
-        if (cachedPid > 0 && nowMs - lastSuPidAttemptMs < 2000L) return cachedPid
-        if (nowMs - lastSuPidAttemptMs >= 2000L) {
-            lastSuPidAttemptMs = nowMs
-            pid = KpmNative.resolvePidSu(GAME_PKG)
-        }
-        return pid
-    }
-
-    // Reusable scratch buffers (only touched by worker thread)
-    private val spanBuf = ByteArray(SPAN_SIZE)
-    private val spanBB = ByteBuffer.wrap(spanBuf).order(ByteOrder.LITTLE_ENDIAN)
-    private val dictBuf = ByteArray(64 * Offsets.Dict.ENTRY_STRIDE)
-    private val dictBB = ByteBuffer.wrap(dictBuf).order(ByteOrder.LITTLE_ENDIAN)
-    private val matBuf = ByteArray(64)
-    private val matBB = ByteBuffer.wrap(matBuf).order(ByteOrder.LITTLE_ENDIAN)
-    private val tmBuf = ByteArray(48)
-    private val tmBB = ByteBuffer.wrap(tmBuf).order(ByteOrder.LITTLE_ENDIAN)
-    private val rotBuf = ByteArray(16)
-    private val rotBB = ByteBuffer.wrap(rotBuf).order(ByteOrder.LITTLE_ENDIAN)
-    private val strBuf = ByteArray(128)
-    private val tmpPos = FloatArray(3)
-    private val tmpHead = FloatArray(3)
-    private val tmpToe = FloatArray(3)
-    private val hpPair = IntArray(2)
-    private val fsProbeVm = FloatArray(16)
-
     fun start() {
         if (running) return
         running = true
         worker = Thread({ loop() }, "new-kpm-scraper").apply {
+            priority = Thread.MAX_PRIORITY
+            isDaemon = true
+            start()
+        }
+        camWorker = Thread({ camLoop() }, "new-kpm-cam").apply {
+            priority = Thread.MAX_PRIORITY
             isDaemon = true
             start()
         }
@@ -106,7 +146,9 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
     fun stop() {
         running = false
         worker?.interrupt()
+        camWorker?.interrupt()
         worker = null
+        camWorker = null
     }
 
     fun writeRotation(q: FloatArray) {
@@ -126,7 +168,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             } catch (_: Throwable) {
             }
             val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
-            val sleepMs = 16L - elapsedMs
+            val sleepMs = 4L - elapsedMs
             if (sleepMs > 0L) {
                 try {
                     Thread.sleep(sleepMs)
@@ -135,6 +177,70 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 }
             }
         }
+    }
+
+    // Dedicated ~120-160 Hz ViewMatrix reader: 1 single prctl syscall per tick so camera turns stay glued to bodies
+    private fun camLoop() {
+        while (running) {
+            val pid = cachedPid
+            val intPtr = cachedCamIntPtr
+            if (running && ModConfig.inMatch && pid > 0 && KpmNative.isValidPtr(intPtr)) {
+                if (KpmNative.nativeReadBuf(pid, intPtr + Offsets.Camera.MATRIX, camMatBuf, 64)) {
+                    camMatBB.position(0)
+                    val dst = vmPool[vmPoolIdx]
+                    var finite = true
+                    for (i in 0 until 16) {
+                        val v = camMatBB.float
+                        if (!v.isFinite()) {
+                            finite = false
+                            break
+                        }
+                        dst[i] = v
+                    }
+                    if (finite && isValidMatrixArray(dst)) {
+                        vmPoolIdx = 1 - vmPoolIdx
+                        liveViewMatrix = dst
+                        onMatrixTick()
+                    }
+                }
+                try {
+                    Thread.sleep(6L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            } else {
+                try {
+                    Thread.sleep(30L)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
+    }
+
+    private fun resolveGamePid(nowMs: Long): Int {
+        if (cachedPid > 0 && nowMs - lastPidCheckMs < 2500L) {
+            // Fast alive verify: 1 single ELF magic read at il2cppBase instead of looping 32768 PIDs in kernel!
+            if (il2cppBase == 0L || KpmNative.nativeReadInt(cachedPid, il2cppBase) == 0x464C457F) {
+                return cachedPid
+            }
+        }
+        lastPidCheckMs = nowMs
+        var pid = KpmNative.nativeGetPid(GAME_PKG)
+        if (pid <= 0) {
+            pid = KpmNative.resolvePidSu(GAME_PKG)
+        }
+        return pid
+    }
+
+    private fun clearMatchCaches() {
+        cachedBg = 0L
+        cachedMatch = 0L
+        cachedLp = 0L
+        cachedDict = 0L
+        cachedCamIntPtr = 0L
+        liveViewMatrix = null
+        metaCache.clear()
     }
 
     private fun scrapeOnce() {
@@ -150,6 +256,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                     if (p != cachedPid) {
                         cachedPid = p
                         il2cppBase = 0L
+                        clearMatchCaches()
                     }
                     if (cachedPid > 0 && il2cppBase == 0L && nowMs - lastBaseAttemptMs >= 3000L) {
                         lastBaseAttemptMs = nowMs
@@ -169,6 +276,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 } else {
                     cachedPid = -1
                     il2cppBase = 0L
+                    clearMatchCaches()
                     ModConfig.gamePid = -1
                     ModConfig.il2cppBase = 0L
                     maybeLog(nowMs, "IDLE kpm=0")
@@ -187,11 +295,11 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val kpmBits = KpmNative.nativeTestKpm()
-        val kpmOk = (kpmBits and 1) != 0
-        val physOk = (kpmBits and 2) != 0
-        ModConfig.kpmActive = kpmOk
-        ModConfig.physWalk = physOk
+        if (!ModConfig.kpmActive) {
+            val kpmBits = KpmNative.nativeTestKpm()
+            ModConfig.kpmActive = (kpmBits and 1) != 0
+            ModConfig.physWalk = (kpmBits and 2) != 0
+        }
 
         val fs = pool[poolIdx]
         poolIdx = 1 - poolIdx
@@ -199,9 +307,10 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         fs.enemyCount = 0
         fs.localPlayer = 0L
 
-        if (!kpmOk) {
+        if (!ModConfig.kpmActive) {
             cachedPid = -1
             il2cppBase = 0L
+            clearMatchCaches()
             ModConfig.gamePid = -1
             ModConfig.il2cppBase = 0L
             ModConfig.inMatch = false
@@ -216,6 +325,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (pid <= 0) {
             cachedPid = -1
             il2cppBase = 0L
+            clearMatchCaches()
             ModConfig.gamePid = -1
             ModConfig.il2cppBase = 0L
             ModConfig.suDenied = false
@@ -231,6 +341,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             cachedPid = pid
             il2cppBase = 0L
             lastBaseAttemptMs = 0L
+            clearMatchCaches()
         }
         if (il2cppBase == 0L && nowMs - lastBaseAttemptMs >= 3000L) {
             lastBaseAttemptMs = nowMs
@@ -249,12 +360,30 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
 
-        val chain = resolveChain(pid, il2cppBase)
-        val baseGame = chain[0]
-        val matchPtr = chain[1]
-        val localPlayer = chain[2]
-        val playerDict = chain[3]
+        // Re-resolve full chain only once per 1200ms or when invalidated
+        val needChain = !KpmNative.isValidPtr(cachedBg) || !KpmNative.isValidPtr(cachedMatch) ||
+                !KpmNative.isValidPtr(cachedLp) || !KpmNative.isValidPtr(cachedDict) ||
+                (nowMs - lastChainCheckMs >= 1200L)
+        if (needChain) {
+            lastChainCheckMs = nowMs
+            val chain = resolveChain(pid, il2cppBase)
+            if (chain[1] != cachedMatch || chain[2] != cachedLp || chain[3] != cachedDict) {
+                metaCache.clear()
+                cachedCamIntPtr = 0L
+            }
+            cachedBg = chain[0]
+            cachedMatch = chain[1]
+            cachedLp = chain[2]
+            cachedDict = chain[3]
+        }
+
+        val baseGame = cachedBg
+        val matchPtr = cachedMatch
+        val localPlayer = cachedLp
+        val playerDict = cachedDict
+
         if (!KpmNative.isValidPtr(baseGame) || !KpmNative.isValidPtr(matchPtr)) {
+            clearMatchCaches()
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = "NO_CHAIN"
@@ -270,6 +399,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 (msMatch == 1 || (msMatch != 4 && msMatch != 0)) ||
                 (msBase == 1)
         if (!matchActive || !KpmNative.isValidPtr(localPlayer) || !KpmNative.isValidPtr(playerDict)) {
+            clearMatchCaches()
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = if (!KpmNative.isValidPtr(localPlayer)) "NO_LP" else if (!KpmNative.isValidPtr(playerDict)) "NO_DICT" else "LOBBY"
@@ -280,6 +410,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         }
 
         if (!resolveViewMatrix(pid, baseGame, localPlayer, fs.viewMatrix)) {
+            cachedCamIntPtr = 0L
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = "NO_VM"
@@ -291,28 +422,29 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
 
         fs.inMatch = true
         fs.localPlayer = localPlayer
-        fs.localFiring = KpmNative.nativeReadByte(pid, localPlayer + Offsets.Player.IS_FIRING) > 0
-        val weaponPtr = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.WEAPON)
-        fs.localSighted = KpmNative.isValidPtr(weaponPtr) &&
-                KpmNative.nativeReadByte(pid, weaponPtr + Offsets.Weapon.IS_SIGHT) > 0
 
-        if (KpmNative.nativeReadBuf(pid, localPlayer + Offsets.Player.ROTATION, rotBuf, 16)) {
-            rotBB.position(0)
-            for (i in 0 until 4) fs.curRot[i] = rotBB.float
+        if (ModConfig.aimEnabled) {
+            fs.localFiring = KpmNative.nativeReadByte(pid, localPlayer + Offsets.Player.IS_FIRING) > 0
+            val weaponPtr = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.WEAPON)
+            fs.localSighted = KpmNative.isValidPtr(weaponPtr) &&
+                    KpmNative.nativeReadByte(pid, weaponPtr + Offsets.Weapon.IS_SIGHT) > 0
+            if (KpmNative.nativeReadBuf(pid, localPlayer + Offsets.Player.ROTATION, rotBuf, 16)) {
+                rotBB.position(0)
+                for (i in 0 until 4) fs.curRot[i] = rotBB.float
+            }
         }
 
-        // Camera position derived directly from ViewMatrix (exact match to crack_master math.hpp)
         if (!QuaternionMath.getCameraPosition(fs.viewMatrix, fs.camPos)) {
             val localHead = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.HEAD_TF)
-            if (!getNodePosition(pid, localHead, fs.camPos)) {
+            if (!getNodePositionUncached(pid, localHead, fs.camPos)) {
                 fs.camPos[0] = 0f; fs.camPos[1] = 0f; fs.camPos[2] = 0f
             }
         }
 
-        // Player dictionary iteration
         val entriesArr = KpmNative.nativeReadLong(pid, playerDict + Offsets.Dict.ENTRIES)
         var entryCount = KpmNative.nativeReadInt(pid, playerDict + Offsets.Dict.COUNT)
         if (!KpmNative.isValidPtr(entriesArr) || entryCount <= 0) {
+            lastChainCheckMs = 0L
             ModConfig.inMatch = true
             ModConfig.enemyCount = 0
             latestFrame = fs
@@ -320,6 +452,10 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             return
         }
         if (entryCount > 128) entryCount = 128
+
+        val needHp = ModConfig.espHealth || ModConfig.aimEnabled
+        val needKnocked = ModConfig.espBox || ModConfig.aimEnabled
+        val needName = ModConfig.espName
 
         var outCount = 0
         var cPtr = 0
@@ -329,6 +465,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         var cHpZero = 0
         var cHeadFail = 0
         var baseIdx = 0
+
         while (baseIdx < entryCount && outCount < MAX_ENEMIES) {
             val batch = min(64, entryCount - baseIdx)
             val blockAddr = entriesArr + Offsets.Dict.ARRAY_HEADER + baseIdx.toLong() * Offsets.Dict.ENTRY_STRIDE
@@ -351,40 +488,53 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                     continue
                 }
 
-                // Teammate & visibility filter
+                var meta = metaCache[playerAddr]
+                if (meta == null) {
+                    meta = EnemyMeta()
+                    metaCache[playerAddr] = meta
+                }
+
+                // Teammate filter cached per enemy address
                 var isVisible = true
-                var isTeammate = false
-                val avatar = spanLong(Offsets.Player.AVATAR)
-                if (KpmNative.isValidPtr(avatar)) {
-                    val uma = KpmNative.nativeReadLong(pid, avatar + Offsets.Avatar.UMA)
-                    if (KpmNative.isValidPtr(uma)) {
-                        isVisible = KpmNative.nativeReadByte(pid, uma + Offsets.Avatar.UMA_VISIBLE) > 0
-                        val umaData = KpmNative.nativeReadLong(pid, uma + Offsets.Avatar.UMA_DATA)
-                        if (KpmNative.isValidPtr(umaData)) {
-                            if (KpmNative.nativeReadByte(pid, umaData + Offsets.Avatar.UMA_DATA_TEAMMATE) > 0) {
-                                isTeammate = true
+                if (!meta.teamChecked) {
+                    val avatar = spanLong(Offsets.Player.AVATAR)
+                    if (KpmNative.isValidPtr(avatar)) {
+                        val uma = KpmNative.nativeReadLong(pid, avatar + Offsets.Avatar.UMA)
+                        if (KpmNative.isValidPtr(uma)) {
+                            meta.uma = uma
+                            isVisible = KpmNative.nativeReadByte(pid, uma + Offsets.Avatar.UMA_VISIBLE) > 0
+                            val umaData = KpmNative.nativeReadLong(pid, uma + Offsets.Avatar.UMA_DATA)
+                            if (KpmNative.isValidPtr(umaData)) {
+                                meta.isTeammate = KpmNative.nativeReadByte(pid, umaData + Offsets.Avatar.UMA_DATA_TEAMMATE) > 0
+                                meta.teamChecked = true
                             }
                         }
                     }
+                } else if (KpmNative.isValidPtr(meta.uma)) {
+                    isVisible = KpmNative.nativeReadByte(pid, meta.uma + Offsets.Avatar.UMA_VISIBLE) > 0
                 }
-                if (isTeammate) {
+                if (meta.isTeammate) {
                     cTeam++
                     continue
                 }
 
-                val hpValid = readHealth(pid, hpPair)
-                if (hpValid && hpPair[0] <= 0) {
-                    cHpZero++
-                    continue
+                var hpValid = false
+                if (needHp) {
+                    hpValid = readHealthCached(pid, meta, hpPair)
+                    if (hpValid && hpPair[0] <= 0) {
+                        cHpZero++
+                        continue
+                    }
                 }
 
                 val headTF = spanLong(Offsets.Player.HEAD_TF)
-                val footTF = spanLong(Offsets.Player.FOOT_TF)
-                if (!getNodePosition(pid, headTF, tmpHead)) {
+                if (!getNodePositionCached(pid, headTF, meta.headBone, tmpHead)) {
                     cHeadFail++
                     continue
                 }
-                if (!getNodePosition(pid, footTF, tmpToe)) {
+
+                val footTF = spanLong(Offsets.Player.FOOT_TF)
+                if (!getNodePositionCached(pid, footTF, meta.footBone, tmpToe)) {
                     tmpToe[0] = tmpHead[0]
                     tmpToe[1] = tmpHead[1] - 1.65f
                     tmpToe[2] = tmpHead[2]
@@ -396,9 +546,19 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 val dist = sqrt((dx * dx + dy * dy + dz * dz).toDouble()).toFloat()
                 if (!dist.isFinite() || dist > 600f) continue
 
-                val phyX = KpmNative.nativeReadLong(pid, playerAddr + Offsets.Player.PHYX_DATA)
-                val knocked = KpmNative.isValidPtr(phyX) &&
-                        KpmNative.nativeReadByte(pid, phyX + Offsets.Player.PHYX_IS_KNOCKED) > 0
+                var knocked = false
+                if (needKnocked) {
+                    if (!KpmNative.isValidPtr(meta.phyX)) {
+                        meta.phyX = KpmNative.nativeReadLong(pid, playerAddr + Offsets.Player.PHYX_DATA)
+                    }
+                    if (KpmNative.isValidPtr(meta.phyX)) {
+                        knocked = KpmNative.nativeReadByte(pid, meta.phyX + Offsets.Player.PHYX_IS_KNOCKED) > 0
+                    }
+                }
+
+                if (needName && meta.name == null) {
+                    meta.name = readName(pid)
+                }
 
                 val rec = fs.enemies[outCount++]
                 rec.addr = playerAddr
@@ -411,9 +571,18 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 rec.isKnocked = knocked
                 rec.isVisible = isVisible
                 rec.hpValid = hpValid
-                rec.name = readName(pid)
+                rec.name = meta.name ?: ""
             }
             baseIdx += 64
+        }
+
+        // Re-read fresh ViewMatrix RIGHT AFTER reading all 3D enemy bones so frame + camera match identically!
+        if (KpmNative.isValidPtr(cachedCamIntPtr)) {
+            tryMatrix(pid, cachedCamIntPtr, fs.viewMatrix)
+            val dst = vmPool[vmPoolIdx]
+            System.arraycopy(fs.viewMatrix, 0, dst, 0, 16)
+            vmPoolIdx = 1 - vmPoolIdx
+            liveViewMatrix = dst
         }
 
         fs.enemyCount = outCount
@@ -439,7 +608,6 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         return if (idx in 0 until SPAN_SIZE) (spanBuf[idx].toInt() and 0xFF) else 0
     }
 
-    // Returns [baseGame, matchPtr, localPlayer, bestDict]
     private fun resolveChain(pid: Int, base: Long): LongArray {
         val out = LongArray(4)
         var bestScore = -1
@@ -474,7 +642,6 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                     )
                     var bestDict = 0L
                     var bestDictScore = -1
-                    var bestDictCount = 0
                     for (d in dictCandidates) {
                         if (!KpmNative.isValidPtr(d)) continue
                         val ent = KpmNative.nativeReadLong(pid, d + Offsets.Dict.ENTRIES)
@@ -497,7 +664,6 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                         if (dScore > bestDictScore) {
                             bestDictScore = dScore
                             bestDict = d
-                            bestDictCount = cnt
                         }
                     }
                     if (bestDictScore > 0) {
@@ -520,6 +686,13 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         return out
     }
 
+    private fun isValidMatrixArray(m: FloatArray): Boolean {
+        val col1 = abs(m[0]) + abs(m[4]) + abs(m[8])
+        val col2 = abs(m[1]) + abs(m[5]) + abs(m[9])
+        val col4 = abs(m[3]) + abs(m[7]) + abs(m[11]) + abs(m[15])
+        return col1 > 0.05f && col2 > 0.05f && col4 > 0.05f
+    }
+
     private fun tryMatrix(pid: Int, intPtr: Long, outM: FloatArray): Boolean {
         if (!KpmNative.isValidPtr(intPtr)) return false
         if (!KpmNative.nativeReadBuf(pid, intPtr + Offsets.Camera.MATRIX, matBuf, 64)) return false
@@ -529,13 +702,16 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             if (!v.isFinite()) return false
             outM[i] = v
         }
-        val col1 = abs(outM[0]) + abs(outM[4]) + abs(outM[8])
-        val col2 = abs(outM[1]) + abs(outM[5]) + abs(outM[9])
-        val col4 = abs(outM[3]) + abs(outM[7]) + abs(outM[11]) + abs(outM[15])
-        return col1 > 0.05f && col2 > 0.05f && col4 > 0.05f
+        return isValidMatrixArray(outM)
     }
 
     private fun resolveViewMatrix(pid: Int, baseGame: Long, localPlayer: Long, outM: FloatArray): Boolean {
+        // Fast path: 1 single syscall using cached camera IntPtr!
+        val cachedInt = cachedCamIntPtr
+        if (KpmNative.isValidPtr(cachedInt) && tryMatrix(pid, cachedInt, outM)) {
+            return true
+        }
+
         val camObj = KpmNative.nativeReadLong(pid, localPlayer + Offsets.Player.CAMERA)
         if (KpmNative.isValidPtr(camObj)) {
             val follows = longArrayOf(Offsets.Camera.FOLLOW, Offsets.Camera.FOLLOW_ALT, 0x28L)
@@ -543,7 +719,10 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 val camPtr = KpmNative.nativeReadLong(pid, camObj + fOff)
                 if (!KpmNative.isValidPtr(camPtr)) continue
                 val intPtr = KpmNative.nativeReadLong(pid, camPtr + Offsets.Camera.INT_PTR)
-                if (tryMatrix(pid, intPtr, outM)) return true
+                if (tryMatrix(pid, intPtr, outM)) {
+                    cachedCamIntPtr = intPtr
+                    return true
+                }
             }
         }
         val camMgr = KpmNative.nativeReadLong(pid, baseGame + 0xD8L)
@@ -552,28 +731,33 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                 val c = KpmNative.nativeReadLong(pid, camMgr + cOff)
                 if (KpmNative.isValidPtr(c)) {
                     val intPtr = KpmNative.nativeReadLong(pid, c + 0x10L)
-                    if (tryMatrix(pid, intPtr, outM)) return true
+                    if (tryMatrix(pid, intPtr, outM)) {
+                        cachedCamIntPtr = intPtr
+                        return true
+                    }
                 }
             }
         }
         return false
     }
 
-    private fun readHealth(pid: Int, outPair: IntArray): Boolean {
+    private fun readHealthCached(pid: Int, meta: EnemyMeta, outPair: IntArray): Boolean {
         val hpObj = spanLong(Offsets.Player.HP)
         if (!KpmNative.isValidPtr(hpObj)) return false
-        val datas = KpmNative.nativeReadLong(pid, hpObj + Offsets.HP.LIST)
-        if (!KpmNative.isValidPtr(datas)) return false
-
-        val elem0 = KpmNative.nativeReadLong(pid, datas + Offsets.HP.ENTRY)
-        if (!KpmNative.isValidPtr(elem0)) return false
-        val curHP = KpmNative.nativeReadInt(pid, elem0 + Offsets.HP.VALUE)
+        if (hpObj != meta.hpObj || !KpmNative.isValidPtr(meta.hpDatas) || !KpmNative.isValidPtr(meta.hpElem0)) {
+            meta.hpObj = hpObj
+            meta.hpDatas = KpmNative.nativeReadLong(pid, hpObj + Offsets.HP.LIST)
+            if (!KpmNative.isValidPtr(meta.hpDatas)) return false
+            meta.hpElem0 = KpmNative.nativeReadLong(pid, meta.hpDatas + Offsets.HP.ENTRY)
+            meta.hpElem1 = KpmNative.nativeReadLong(pid, meta.hpDatas + 0x28L)
+        }
+        if (!KpmNative.isValidPtr(meta.hpElem0)) return false
+        val curHP = KpmNative.nativeReadInt(pid, meta.hpElem0 + Offsets.HP.VALUE)
 
         var maxHP = 200
         var maxRead = false
-        val elem1 = KpmNative.nativeReadLong(pid, datas + 0x28L)
-        if (KpmNative.isValidPtr(elem1)) {
-            val m = KpmNative.nativeReadInt(pid, elem1 + Offsets.HP.VALUE)
+        if (KpmNative.isValidPtr(meta.hpElem1)) {
+            val m = KpmNative.nativeReadInt(pid, meta.hpElem1 + Offsets.HP.VALUE)
             if (m in 1..1000) {
                 maxHP = m
                 maxRead = true
@@ -603,13 +787,9 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         return sb.toString()
     }
 
-    private fun getNodePosition(pid: Int, nodePtr: Long, outPos: FloatArray): Boolean {
+    private fun getNodePositionUncached(pid: Int, nodePtr: Long, outPos: FloatArray): Boolean {
         if (!KpmNative.isValidPtr(nodePtr)) return false
         val tfPtr = KpmNative.nativeReadLong(pid, nodePtr + 0x10L)
-        return KpmNative.isValidPtr(tfPtr) && getPosition(pid, tfPtr, outPos)
-    }
-
-    private fun getPosition(pid: Int, tfPtr: Long, outPos: FloatArray): Boolean {
         if (!KpmNative.isValidPtr(tfPtr)) return false
         val internal = KpmNative.nativeReadLong(pid, tfPtr + 0x10L)
         if (!KpmNative.isValidPtr(internal)) return false
@@ -617,42 +797,36 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         if (!KpmNative.isValidPtr(hierarchy)) return false
         val index = KpmNative.nativeReadInt(pid, internal + 0x40L)
         if (index < 0 || index > 20000) return false
+        val matrices = KpmNative.nativeReadLong(pid, hierarchy + 0x18L)
+        val indices = KpmNative.nativeReadLong(pid, hierarchy + 0x20L)
+        return KpmNative.isValidPtr(matrices) && KpmNative.isValidPtr(indices) &&
+                KpmNative.nativeEvalTransform(pid, matrices, indices, index, outPos)
+    }
 
+    private fun getNodePositionCached(pid: Int, nodePtr: Long, bc: BoneCache, outPos: FloatArray): Boolean {
+        if (!KpmNative.isValidPtr(nodePtr)) return false
+        if (bc.valid(nodePtr)) {
+            if (KpmNative.nativeEvalTransform(pid, bc.matrices, bc.indices, bc.index, outPos)) {
+                return true
+            }
+            bc.reset()
+        }
+        val tfPtr = KpmNative.nativeReadLong(pid, nodePtr + 0x10L)
+        if (!KpmNative.isValidPtr(tfPtr)) return false
+        val internal = KpmNative.nativeReadLong(pid, tfPtr + 0x10L)
+        if (!KpmNative.isValidPtr(internal)) return false
+        val hierarchy = KpmNative.nativeReadLong(pid, internal + 0x38L)
+        if (!KpmNative.isValidPtr(hierarchy)) return false
+        val index = KpmNative.nativeReadInt(pid, internal + 0x40L)
+        if (index < 0 || index > 20000) return false
         val matrices = KpmNative.nativeReadLong(pid, hierarchy + 0x18L)
         val indices = KpmNative.nativeReadLong(pid, hierarchy + 0x20L)
         if (!KpmNative.isValidPtr(matrices) || !KpmNative.isValidPtr(indices)) return false
 
-        if (!KpmNative.nativeReadBuf(pid, matrices + index.toLong() * 48L, tmBuf, 48)) return false
-        var rx = tmBB.getFloat(0)
-        var ry = tmBB.getFloat(4)
-        var rz = tmBB.getFloat(8)
-
-        var parentIdx = KpmNative.nativeReadInt(pid, indices + index.toLong() * 4L)
-        var depth = 0
-        while (depth < 50 && parentIdx in 0..20000) {
-            if (!KpmNative.nativeReadBuf(pid, matrices + parentIdx.toLong() * 48L, tmBuf, 48)) break
-            val px = tmBB.getFloat(0);  val py = tmBB.getFloat(4);  val pz = tmBB.getFloat(8)
-            val qx = tmBB.getFloat(16); val qy = tmBB.getFloat(20); val qz = tmBB.getFloat(24); val qw = tmBB.getFloat(28)
-            val sx = tmBB.getFloat(32); val sy = tmBB.getFloat(36); val sz = tmBB.getFloat(40)
-
-            val vx = rx * sx
-            val vy = ry * sy
-            val vz = rz * sz
-
-            val tx = 2f * (qy * vz - qz * vy)
-            val ty = 2f * (qz * vx - qx * vz)
-            val tz = 2f * (qx * vy - qy * vx)
-
-            rx = px + vx + qw * tx + (qy * tz - qz * ty)
-            ry = py + vy + qw * ty + (qz * tx - qx * tz)
-            rz = pz + vz + qw * tz + (qx * ty - qy * tx)
-
-            parentIdx = KpmNative.nativeReadInt(pid, indices + parentIdx.toLong() * 4L)
-            depth++
-        }
-
-        if (!rx.isFinite() || !ry.isFinite() || !rz.isFinite()) return false
-        outPos[0] = rx; outPos[1] = ry; outPos[2] = rz
-        return true
+        bc.nodePtr = nodePtr
+        bc.matrices = matrices
+        bc.indices = indices
+        bc.index = index
+        return KpmNative.nativeEvalTransform(pid, matrices, indices, index, outPos)
     }
 }

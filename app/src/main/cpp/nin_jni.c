@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 #include <sys/syscall.h>
@@ -198,4 +199,57 @@ Java_com_google_android_ext_syshelper_KpmNative_nativeWriteFloats(
     (*env)->GetFloatArrayRegion(env, values, 0, len, buf);
     int ok = kpm_write_raw((uint32_t)pid, (uint64_t)addr, buf, (uint32_t)(len * (jsize)sizeof(jfloat)));
     return ok ? JNI_TRUE : JNI_FALSE;
+}
+
+typedef struct {
+    float px, py, pz, pw;
+    float qx, qy, qz, qw;
+    float sx, sy, sz, sw;
+} unity_tm_t;
+
+JNIEXPORT jboolean JNICALL
+Java_com_google_android_ext_syshelper_KpmNative_nativeEvalTransform(
+        JNIEnv* env, jclass clazz, jint pid, jlong matrices, jlong indices, jint index, jfloatArray outPos) {
+    (void)clazz;
+    if (pid <= 0 || matrices < 0x10000LL || indices < 0x10000LL ||
+        index < 0 || index > 20000 || !outPos) {
+        return JNI_FALSE;
+    }
+
+    unity_tm_t tm;
+    if (!kpm_read_raw((uint32_t)pid, (uint64_t)matrices + (uint64_t)index * 48ULL, &tm, sizeof(tm))) {
+        return JNI_FALSE;
+    }
+    float rx = tm.px, ry = tm.py, rz = tm.pz;
+
+    int32_t parentIdx = -1;
+    if (!kpm_read_raw((uint32_t)pid, (uint64_t)indices + (uint64_t)index * 4ULL, &parentIdx, sizeof(parentIdx))) {
+        return JNI_FALSE;
+    }
+
+    for (int depth = 0; depth < 50 && parentIdx >= 0 && parentIdx <= 20000; depth++) {
+        if (!kpm_read_raw((uint32_t)pid, (uint64_t)matrices + (uint64_t)parentIdx * 48ULL, &tm, sizeof(tm))) {
+            break;
+        }
+        float vx = rx * tm.sx;
+        float vy = ry * tm.sy;
+        float vz = rz * tm.sz;
+
+        float tx = 2.0f * (tm.qy * vz - tm.qz * vy);
+        float ty = 2.0f * (tm.qz * vx - tm.qx * vz);
+        float tz = 2.0f * (tm.qx * vy - tm.qy * vx);
+
+        rx = tm.px + vx + tm.qw * tx + (tm.qy * tz - tm.qz * ty);
+        ry = tm.py + vy + tm.qw * ty + (tm.qz * tx - tm.qx * tz);
+        rz = tm.pz + vz + tm.qw * tz + (tm.qx * ty - tm.qy * tx);
+
+        if (!kpm_read_raw((uint32_t)pid, (uint64_t)indices + (uint64_t)parentIdx * 4ULL, &parentIdx, sizeof(parentIdx))) {
+            break;
+        }
+    }
+
+    if (!__builtin_isfinite(rx) || !__builtin_isfinite(ry) || !__builtin_isfinite(rz)) return JNI_FALSE;
+    jfloat res[3] = { rx, ry, rz };
+    (*env)->SetFloatArrayRegion(env, outPos, 0, 3, res);
+    return JNI_TRUE;
 }

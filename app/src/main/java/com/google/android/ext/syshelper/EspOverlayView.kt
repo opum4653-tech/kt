@@ -101,6 +101,7 @@ class EspOverlayView(
 
         val fs = scraper.latestFrame ?: return
         if (!fs.inMatch) return
+        val vm = scraper.liveViewMatrix ?: fs.viewMatrix
 
         var drawnEnemies = 0
         for (i in 0 until fs.enemyCount) {
@@ -108,10 +109,10 @@ class EspOverlayView(
             if (e.distance > ModConfig.espMaxDist) continue
             if (!ModConfig.espShowBots && e.isBot) continue
 
-            if (!QuaternionMath.worldToScreen(fs.viewMatrix, e.headX, e.headY + 0.18f, e.headZ, w, h, headXY)) {
+            if (!QuaternionMath.worldToScreen(vm, e.headX, e.headY + 0.18f, e.headZ, w, h, headXY)) {
                 continue
             }
-            if (!QuaternionMath.worldToScreen(fs.viewMatrix, e.toeX, e.toeY - 0.08f, e.toeZ, w, h, toeXY)) {
+            if (!QuaternionMath.worldToScreen(vm, e.toeX, e.toeY - 0.08f, e.toeZ, w, h, toeXY)) {
                 val estH = (1600f / max(1.5f, e.distance)).coerceIn(30f, h * 0.85f)
                 toeXY[0] = headXY[0]
                 toeXY[1] = headXY[1] + estH

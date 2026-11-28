@@ -18,6 +18,7 @@ object KpmNative {
     @JvmStatic external fun nativeReadInt(pid: Int, addr: Long): Int
     @JvmStatic external fun nativeReadByte(pid: Int, addr: Long): Int
     @JvmStatic external fun nativeWriteFloats(pid: Int, addr: Long, values: FloatArray): Boolean
+    @JvmStatic external fun nativeEvalTransform(pid: Int, matrices: Long, indices: Long, index: Int, outPos: FloatArray): Boolean
 
     fun isValidPtr(ptr: Long): Boolean = ptr > 0x10000L && ptr < 0x0000FFFFFFFFFFFFL
 
