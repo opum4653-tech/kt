@@ -54,6 +54,16 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
     private var lastBaseAttemptMs = 0L
     private var lastIdleCheckMs = 0L
     private var lastSuPidAttemptMs = 0L
+    private var lastLogMs = 0L
+    private var lastLoggedStage = ""
+
+    private fun maybeLog(nowMs: Long, msg: String) {
+        if (ModConfig.diagStage != lastLoggedStage || nowMs - lastLogMs >= 1000L) {
+            lastLoggedStage = ModConfig.diagStage
+            lastLogMs = nowMs
+            AutoLogger.log(msg)
+        }
+    }
 
     private fun resolveGamePid(nowMs: Long): Int {
         var pid = KpmNative.nativeGetPid(GAME_PKG)
@@ -82,6 +92,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
     private val tmpHead = FloatArray(3)
     private val tmpToe = FloatArray(3)
     private val hpPair = IntArray(2)
+    private val fsProbeVm = FloatArray(16)
 
     fun start() {
         if (running) return
@@ -147,13 +158,23 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
                     }
                     ModConfig.gamePid = cachedPid
                     ModConfig.il2cppBase = il2cppBase
+                    if (cachedPid > 0 && il2cppBase > 0L) {
+                        val c = resolveChain(cachedPid, il2cppBase)
+                        val vmOk = KpmNative.isValidPtr(c[0]) && KpmNative.isValidPtr(c[2]) &&
+                                resolveViewMatrix(cachedPid, c[0], c[2], fsProbeVm)
+                        maybeLog(nowMs, "IDLE kpm=1 phys=${ModConfig.physWalk} pid=$cachedPid base=0x${il2cppBase.toString(16)} bg=0x${c[0].toString(16)} match=0x${c[1].toString(16)} lp=0x${c[2].toString(16)} dict=0x${c[3].toString(16)} vm=$vmOk")
+                    } else {
+                        maybeLog(nowMs, "IDLE kpm=1 phys=${ModConfig.physWalk} pid=$cachedPid base=0x${il2cppBase.toString(16)} suDenied=${ModConfig.suDenied}")
+                    }
                 } else {
                     cachedPid = -1
                     il2cppBase = 0L
                     ModConfig.gamePid = -1
                     ModConfig.il2cppBase = 0L
+                    maybeLog(nowMs, "IDLE kpm=0")
                 }
             }
+            ModConfig.diagStage = "IDLE"
             val fs = pool[poolIdx]
             poolIdx = 1 - poolIdx
             fs.inMatch = false
@@ -237,6 +258,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = "NO_CHAIN"
+            maybeLog(nowMs, "FAIL NO_CHAIN pid=$pid base=0x${il2cppBase.toString(16)}")
             latestFrame = fs
             onFrame(fs)
             return
@@ -251,6 +273,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = if (!KpmNative.isValidPtr(localPlayer)) "NO_LP" else if (!KpmNative.isValidPtr(playerDict)) "NO_DICT" else "LOBBY"
+            maybeLog(nowMs, "FAIL ${ModConfig.diagStage} bg=0x${baseGame.toString(16)} match=0x${matchPtr.toString(16)} lp=0x${localPlayer.toString(16)} dict=0x${playerDict.toString(16)} ms=$msMatch/$msBase")
             latestFrame = fs
             onFrame(fs)
             return
@@ -260,6 +283,7 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
             ModConfig.inMatch = false
             ModConfig.enemyCount = 0
             ModConfig.diagStage = "NO_VM"
+            maybeLog(nowMs, "FAIL NO_VM bg=0x${baseGame.toString(16)} lp=0x${localPlayer.toString(16)}")
             latestFrame = fs
             onFrame(fs)
             return
@@ -375,6 +399,11 @@ class GameScraper(private val onFrame: (FrameState) -> Unit) {
         ModConfig.inMatch = true
         ModConfig.enemyCount = outCount
         ModConfig.diagStage = "OK($outCount)"
+        val sample = if (outCount > 0) {
+            val e0 = fs.enemies[0]
+            " e0=(${e0.headX.toInt()},${e0.headY.toInt()},${e0.headZ.toInt()} hp=${e0.hp} d=${e0.distance.toInt()}m)"
+        } else ""
+        maybeLog(nowMs, "ACTIVE pid=$pid base=0x${il2cppBase.toString(16)} bg=0x${baseGame.toString(16)} match=0x${matchPtr.toString(16)} lp=0x${localPlayer.toString(16)} dict=0x${playerDict.toString(16)} out=$outCount$sample")
         latestFrame = fs
         onFrame(fs)
     }
