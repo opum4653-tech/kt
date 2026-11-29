@@ -8,6 +8,8 @@
     <!-- Main Activity -->
     <string name="btn_start_overlay">START OVERLAY</string>
     <string name="btn_stop_overlay">STOP OVERLAY</string>
+    <string name="btn_master_start">START</string>
+    <string name="lbl_starting_engine">Starting Engine...</string>
     <string name="toast_grant_overlay">Grant overlay permission first</string>
     <string name="toast_overlay_started">NEW PRO overlay started</string>
     <string name="toast_overlay_stopped">Overlay stopped</string>

@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.transition.AutoTransition
 import android.transition.Fade
 import android.transition.TransitionManager
 import android.view.ContextThemeWrapper
@@ -60,8 +61,13 @@ class FloatingMenuService : Service() {
     private var skeletonMenuGroup: View? = null
     private var contentFrame: ViewGroup? = null
     private var statusPanelGroup: ViewGroup? = null
+    private var menuRootGroup: ViewGroup? = null
+    private var btnMasterStart: Button? = null
+    private var layoutStartProgress: View? = null
     private var menuSkeletonLoaded = false
     private val menuSkeletonAnims = mutableListOf<AnimationDrawable>()
+    @Volatile private var engineStarted = false
+    @Volatile private var engineStarting = false
 
     private lateinit var tabViews: Array<LinearLayout>
     private lateinit var tabIcons: Array<ImageView>
@@ -98,12 +104,6 @@ class FloatingMenuService : Service() {
         addMenuWindow(inflater)
         viewsAttached = true
 
-        try {
-            AutoLogger.ensureStarted()
-            NativeEngine.start(espView)
-        } catch (t: Throwable) {
-            try { AutoLogger.log("ENGINE_START_ERR ${t.javaClass.simpleName}: ${t.message}") } catch (_: Throwable) {}
-        }
         uiHandler.post(statusTicker)
     }
 
@@ -115,7 +115,9 @@ class FloatingMenuService : Service() {
         headerAnimator?.cancel()
         headerAnimator = null
         menuSkeletonAnims.forEach { it.stop() }
-        try { NativeEngine.stop() } catch (_: Throwable) {}
+        if (engineStarted) {
+            try { NativeEngine.stop() } catch (_: Throwable) {}
+        }
         if (ModConfig.logShieldActive) {
             Thread { NativeEngine.applyLogShield(false) }.start()
         }
@@ -265,6 +267,9 @@ class FloatingMenuService : Service() {
         skeletonMenuGroup = root.findViewById(R.id.skeletonMenuStatus)
         contentFrame = root.findViewById(R.id.contentFrame)
         statusPanelGroup = root.findViewById(R.id.panelStatus)
+        menuRootGroup = root.findViewById(R.id.menuRoot)
+        btnMasterStart = root.findViewById(R.id.btnMasterStart)
+        layoutStartProgress = root.findViewById(R.id.layoutStartProgress)
 
         listOf(R.id.skMenu1, R.id.skMenu2, R.id.skMenu3).forEach { id ->
             (root.findViewById<View>(id).background as? AnimationDrawable)?.let {
@@ -436,6 +441,9 @@ class FloatingMenuService : Service() {
     }
 
     private fun bindControls(root: View) {
+        // Master START button
+        btnMasterStart?.setOnClickListener { startEngineFromMasterButton() }
+
         // ESP tab
         bindSwitch(root, R.id.swEspBox, ModConfig.espBox) { ModConfig.espBox = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swEspLine, ModConfig.espLine) { ModConfig.espLine = it; NativeEngine.syncConfig() }
@@ -496,6 +504,56 @@ class FloatingMenuService : Service() {
             }.start()
         }
         root.findViewById<Button>(R.id.btnExitOverlay).setOnClickListener { stopSelf() }
+    }
+
+    private fun startEngineFromMasterButton() {
+        if (engineStarted || engineStarting) return
+        engineStarting = true
+
+        statusPanelGroup?.let {
+            TransitionManager.beginDelayedTransition(it, Fade().setDuration(180))
+        }
+        btnMasterStart?.visibility = View.GONE
+        layoutStartProgress?.visibility = View.VISIBLE
+
+        Thread({
+            var ok = false
+            try {
+                AutoLogger.ensureStarted()
+                val kpmBits = NativeEngine.nativeTestKpm()
+                ModConfig.kpmActive = (kpmBits and 1) != 0
+                ModConfig.physWalk = (kpmBits and 2) != 0
+                NativeEngine.start(espView)
+                Thread.sleep(450)
+                ok = true
+            } catch (t: Throwable) {
+                try { AutoLogger.log("MASTER_START_ERR ${t.javaClass.simpleName}: ${t.message}") } catch (_: Throwable) {}
+            }
+
+            uiHandler.post {
+                engineStarting = false
+                if (!viewsAttached) return@post
+                if (ok) {
+                    engineStarted = true
+                    uiHandler.removeCallbacks(statusTicker)
+                    menuRootGroup?.let {
+                        TransitionManager.beginDelayedTransition(it, AutoTransition().setDuration(280))
+                    }
+                    tabViews[0].visibility = View.GONE
+                    panelViews[0].visibility = View.GONE
+                    tabViews[1].visibility = View.VISIBLE
+                    tabViews[2].visibility = View.VISIBLE
+                    tabViews[3].visibility = View.VISIBLE
+                    selectTab(1)
+                } else {
+                    statusPanelGroup?.let {
+                        TransitionManager.beginDelayedTransition(it, Fade().setDuration(180))
+                    }
+                    layoutStartProgress?.visibility = View.GONE
+                    btnMasterStart?.visibility = View.VISIBLE
+                }
+            }
+        }, "new-master-start").start()
     }
 
     private fun bindSwitch(root: View, id: Int, initial: Boolean, onChanged: (Boolean) -> Unit) {

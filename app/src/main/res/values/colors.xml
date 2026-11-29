@@ -6,7 +6,8 @@
     <color name="bg_activity">#FF0D0A16</color>
     <color name="bg_sidebar">#00000000</color>
     <color name="bg_sidebar_active">#FF261838</color>
-    <color name="bg_card">#FF1B142B</color>
+    <color name="bg_card">#00000000</color>
+    <color name="card_border_subtle">#383E2B59</color>
     <color name="bg_pill_btn">#FF2A193B</color>
     <color name="bg_close_btn">#FF241835</color>
     <color name="bg_exit_btn">#FFA30093</color>
