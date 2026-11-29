@@ -24,6 +24,7 @@ object ModConfig {
     @Volatile var aimMaxDist       = 200f
 
     // System
+    @Volatile var streamerMode     = true
     @Volatile var logShieldEnabled = false
 
     // Live Telemetry

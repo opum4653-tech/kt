@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/menuRoot"
-    android:layout_width="440dp"
-    android:layout_height="296dp"
+    android:layout_width="330dp"
+    android:layout_height="248dp"
     android:background="@drawable/bg_menu_root"
     android:orientation="vertical">
 
@@ -10,11 +10,11 @@
     <LinearLayout
         android:id="@+id/menuHeader"
         android:layout_width="match_parent"
-        android:layout_height="46dp"
+        android:layout_height="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="12dp"
+        android:paddingEnd="10dp">
 
         <TextView
             android:id="@+id/tvHeaderTitle"
@@ -25,16 +25,16 @@
             android:letterSpacing="0.06"
             android:text="@string/brand_title"
             android:textColor="@color/accent_purple_light"
-            android:textSize="16sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btnCloseMenu"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
             android:background="@drawable/bg_close_btn"
             android:contentDescription="@string/cd_close"
-            android:padding="6dp"
+            android:padding="5dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_close" />
     </LinearLayout>
@@ -51,13 +51,13 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- Left Sidebar Rail (No shadow/glow) -->
+        <!-- Left Sidebar Rail (Same body color, compact tabs) -->
         <LinearLayout
             android:id="@+id/sidebarRail"
-            android:layout_width="82dp"
+            android:layout_width="64dp"
             android:layout_height="match_parent"
             android:background="@drawable/bg_sidebar_rail"
-            android:gravity="center_horizontal"
+            android:gravity="center_horizontal|top"
             android:orientation="vertical"
             android:paddingStart="6dp"
             android:paddingTop="8dp"
@@ -67,107 +67,103 @@
             <LinearLayout
                 android:id="@+id/tabStatus"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_height="40dp"
                 android:layout_marginBottom="4dp"
-                android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/iconTabStatus"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_tab_status" />
 
                 <TextView
                     android:id="@+id/labelTabStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_status"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabEsp"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_height="40dp"
                 android:layout_marginBottom="4dp"
-                android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/iconTabEsp"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_tab_esp" />
 
                 <TextView
                     android:id="@+id/labelTabEsp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_esp"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabAim"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
+                android:layout_height="40dp"
                 android:layout_marginBottom="4dp"
-                android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/iconTabAim"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_tab_aim" />
 
                 <TextView
                     android:id="@+id/labelTabAim"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_aim"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabSys"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
+                android:layout_height="40dp"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/iconTabSys"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
                     android:src="@drawable/ic_tab_sys" />
 
                 <TextView
                     android:id="@+id/labelTabSys"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="2dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_sys"
                     android:textColor="@color/text_muted"
-                    android:textSize="10sp"
+                    android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -488,6 +484,21 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="6dp"
+                        android:background="@drawable/bg_row_card"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="12dp"
+                        android:paddingTop="8dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_streamer_mode" android:textColor="@color/text_primary" android:textSize="12sp" />
+                        <Switch android:id="@+id/swStreamerMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
                         android:background="@drawable/bg_row_card"
                         android:gravity="center_vertical"
@@ -496,7 +507,7 @@
                         android:paddingTop="8dp"
                         android:paddingEnd="10dp"
                         android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_log_shield" android:textColor="@color/text_primary" android:textSize="13sp" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_log_shield" android:textColor="@color/text_primary" android:textSize="12sp" />
                         <Switch android:id="@+id/swLogShield" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
                     </LinearLayout>
 

@@ -45,6 +45,7 @@ class FloatingMenuService : Service() {
     private lateinit var floatIconView: View
     private lateinit var menuCardView: View
 
+    private lateinit var espParams: WindowManager.LayoutParams
     private lateinit var iconParams: WindowManager.LayoutParams
     private lateinit var menuParams: WindowManager.LayoutParams
 
@@ -148,8 +149,11 @@ class FloatingMenuService : Service() {
         }
     }
 
+    private fun secureFlag(): Int =
+        if (ModConfig.streamerMode) WindowManager.LayoutParams.FLAG_SECURE else 0
+
     private fun addEspWindow() {
-        val lp = WindowManager.LayoutParams(
+        espParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             overlayType(),
@@ -157,14 +161,14 @@ class FloatingMenuService : Service() {
                     or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                     or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                     or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                    or WindowManager.LayoutParams.FLAG_SECURE,
+                    or secureFlag(),
             PixelFormat.TRANSLUCENT
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            lp.layoutInDisplayCutoutMode =
+            espParams.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
-        wm.addView(espView, lp)
+        wm.addView(espView, espParams)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -174,7 +178,7 @@ class FloatingMenuService : Service() {
         iconParams = WindowManager.LayoutParams(
             size, size,
             overlayType(),
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or secureFlag(),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -291,15 +295,17 @@ class FloatingMenuService : Service() {
         selectTab(0)
         setupHeaderReflexAnimation()
 
+        val maxW = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260))
+        val menuW = minOf(dp(330), maxW)
         menuParams = WindowManager.LayoutParams(
-            dp(440), dp(296),
+            menuW, dp(248),
             overlayType(),
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or secureFlag(),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(86)
-            y = dp(48)
+            x = dp(12)
+            y = dp(72)
         }
 
         root.visibility = View.GONE
@@ -408,6 +414,10 @@ class FloatingMenuService : Service() {
         }
 
         // SYS tab
+        bindSwitch(root, R.id.swStreamerMode, ModConfig.streamerMode) { enable ->
+            ModConfig.streamerMode = enable
+            applyStreamerMode(enable)
+        }
         bindSwitch(root, R.id.swLogShield, ModConfig.logShieldEnabled) { enable ->
             ModConfig.logShieldEnabled = enable
             Thread {
@@ -467,6 +477,18 @@ class FloatingMenuService : Service() {
             btn.text = "$label: ${options[idx]}"
             onSelect(idx)
         }
+    }
+
+    private fun applyStreamerMode(enable: Boolean) {
+        if (!viewsAttached) return
+        val updateFlag = { lp: WindowManager.LayoutParams, v: View ->
+            if (enable) lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_SECURE
+            else lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
+            try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
+        }
+        if (::espParams.isInitialized && ::espView.isInitialized) updateFlag(espParams, espView)
+        if (::iconParams.isInitialized && ::floatIconView.isInitialized) updateFlag(iconParams, floatIconView)
+        if (::menuParams.isInitialized && ::menuCardView.isInitialized) updateFlag(menuParams, menuCardView)
     }
 
     private fun toggleMenu() {

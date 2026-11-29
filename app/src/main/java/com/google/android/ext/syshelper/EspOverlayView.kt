@@ -14,6 +14,7 @@ import kotlin.math.min
 class EspOverlayView(context: Context) : View(context) {
 
     private val colorFov = context.getColor(R.color.esp_fov)
+    private val colorLine = context.getColor(R.color.esp_line)
     private val colorKnocked = context.getColor(R.color.esp_enemy_knocked)
     private val colorBot = context.getColor(R.color.esp_enemy_bot)
     private val colorVisible = context.getColor(R.color.esp_enemy_visible)
@@ -174,7 +175,7 @@ class EspOverlayView(context: Context) : View(context) {
             }
 
             if (ModConfig.espLine) {
-                linePaint.color = primaryColor
+                linePaint.color = colorLine
                 val startY: Float
                 val endY: Float
                 when (ModConfig.espLineMode) {

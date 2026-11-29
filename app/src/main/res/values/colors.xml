@@ -4,8 +4,8 @@
     <color name="bg_root">#EE110D1B</color>
     <color name="bg_float_icon">#EA110D1B</color>
     <color name="bg_activity">#FF0D0A16</color>
-    <color name="bg_sidebar">#FF0C0915</color>
-    <color name="bg_sidebar_active">#FF241A3A</color>
+    <color name="bg_sidebar">#00000000</color>
+    <color name="bg_sidebar_active">#FF261B3E</color>
     <color name="bg_card">#FF1B152C</color>
     <color name="bg_pill_btn">#FF2A1F44</color>
     <color name="bg_close_btn">#FF241B38</color>
@@ -17,11 +17,11 @@
     <!-- Controls (Switch & SeekBar) -->
     <color name="switch_track_off">#FF342A4E</color>
     <color name="seekbar_track_bg">#FF2D2345</color>
-    <color name="seekbar_thumb">#FFFF8C1A</color>
+    <color name="seekbar_thumb">#FFFF3B57</color>
 
-    <!-- Accents (Purple Dark + Orange) -->
-    <color name="accent_orange">#FFFF7A00</color>
-    <color name="accent_orange_light">#FFFF9E44</color>
+    <!-- Accents (Purple Dark + Red) -->
+    <color name="accent_orange">#FFFF2E4C</color>
+    <color name="accent_orange_light">#FFFF5C75</color>
     <color name="accent_purple_deep">#FF7B2CBF</color>
     <color name="accent_purple_light">#FFC77DFF</color>
 
@@ -33,15 +33,16 @@
     <color name="transparent">#00000000</color>
 
     <!-- ESP Overlay Colors -->
-    <color name="esp_fov">#B400E6FF</color>
+    <color name="esp_fov">#DCFF2E4C</color>
+    <color name="esp_line">#FFFF2E4C</color>
     <color name="esp_hp_bg">#AA0F0F14</color>
     <color name="esp_text">#FFFFFFFF</color>
     <color name="esp_text_stroke">#DC000000</color>
     <color name="esp_pill_bg">#C30E121C</color>
     <color name="esp_enemy_knocked">#FFFFC300</color>
     <color name="esp_enemy_bot">#FF00E1FF</color>
-    <color name="esp_enemy_visible">#FFFF3755</color>
-    <color name="esp_enemy_occluded">#FFFF8C32</color>
+    <color name="esp_enemy_visible">#FFFF2E4C</color>
+    <color name="esp_enemy_occluded">#FFD9384E</color>
     <color name="esp_count_danger_stroke">#FFFF3C55</color>
     <color name="esp_count_danger_text">#FFFF5F73</color>
     <color name="esp_count_safe_stroke">#FF37DC8C</color>

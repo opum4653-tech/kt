@@ -57,6 +57,7 @@
     <string name="lbl_aim_max_dist">Aim Max Dist (m)</string>
 
     <!-- SYS Controls -->
+    <string name="lbl_streamer_mode">Streamer Mode (Block Rec/SS)</string>
     <string name="lbl_log_shield">Log Shield (iptables)</string>
     <string name="btn_exit_overlay">Exit NEW ONE PRO</string>
 
