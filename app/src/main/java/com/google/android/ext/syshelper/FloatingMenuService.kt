@@ -1,5 +1,6 @@
 package com.google.android.ext.syshelper
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,21 +8,25 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.Button
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
@@ -30,6 +35,8 @@ import kotlin.math.abs
 class FloatingMenuService : Service() {
     companion object {
         private const val CHANNEL_ID = "new_overlay_svc"
+        private val COLOR_ACTIVE_ACCENT = Color.parseColor("#FFFF7A00")
+        private val COLOR_INACTIVE_TEXT = Color.parseColor("#FF968BB5")
     }
 
     private lateinit var wm: WindowManager
@@ -39,8 +46,16 @@ class FloatingMenuService : Service() {
 
     private lateinit var iconParams: WindowManager.LayoutParams
     private lateinit var menuParams: WindowManager.LayoutParams
-    private lateinit var contentContainer: LinearLayout
+
     private var statusSummaryText: TextView? = null
+    private var headerTitleView: TextView? = null
+    private var headerAnimator: ValueAnimator? = null
+
+    private lateinit var tabViews: Array<LinearLayout>
+    private lateinit var tabIcons: Array<ImageView>
+    private lateinit var tabLabels: Array<TextView>
+    private lateinit var panelViews: Array<LinearLayout>
+
     private var currentTab = 0
     @Volatile private var viewsAttached = false
 
@@ -59,9 +74,12 @@ class FloatingMenuService : Service() {
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         espView = EspOverlayView(this)
 
+        val themedCtx = ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_NoActionBar)
+        val inflater = LayoutInflater.from(themedCtx)
+
         addEspWindow()
-        addFloatingIconWindow()
-        addMenuWindow()
+        addFloatingIconWindow(inflater)
+        addMenuWindow(inflater)
         viewsAttached = true
 
         try {
@@ -78,6 +96,8 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
+        headerAnimator?.cancel()
+        headerAnimator = null
         try { NativeEngine.stop() } catch (_: Throwable) {}
         if (ModConfig.logShieldActive) {
             Thread { NativeEngine.applyLogShield(false) }.start()
@@ -93,7 +113,7 @@ class FloatingMenuService : Service() {
     private fun startForegroundNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
-                CHANNEL_ID, "NEW Overlay", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID, "NEW ONE PRO Overlay", NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
         }
@@ -104,8 +124,8 @@ class FloatingMenuService : Service() {
             android.app.Notification.Builder(this)
         }
         val n = nb
-            .setContentTitle("NEW")
-            .setContentText("KPM Pure JNI Overlay Active")
+            .setContentTitle("NEW ONE PRO")
+            .setContentText("Overlay Active")
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -144,20 +164,8 @@ class FloatingMenuService : Service() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun addFloatingIconWindow() {
-        val btn = TextView(this).apply {
-            text = "NEW"
-            setTextColor(Color.rgb(0, 235, 255))
-            textSize = 12f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.argb(232, 14, 18, 28))
-                setStroke(dp(2), Color.rgb(0, 235, 255))
-            }
-        }
-
+    private fun addFloatingIconWindow(inflater: LayoutInflater) {
+        val btn = inflater.inflate(R.layout.overlay_float_icon, null)
         val size = dp(48)
         iconParams = WindowManager.LayoutParams(
             size, size,
@@ -210,37 +218,15 @@ class FloatingMenuService : Service() {
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    private fun addMenuWindow() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(Color.argb(238, 13, 17, 26))
-                setStroke(dp(1), Color.rgb(0, 210, 240))
-            }
-        }
+    private fun addMenuWindow(inflater: LayoutInflater) {
+        val root = inflater.inflate(R.layout.overlay_menu, null)
 
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(8))
-        }
+        val header = root.findViewById<View>(R.id.menuHeader)
+        val closeBtn = root.findViewById<ImageButton>(R.id.btnCloseMenu)
+        headerTitleView = root.findViewById(R.id.tvHeaderTitle)
+        statusSummaryText = root.findViewById(R.id.tvStatusSummary)
 
-        val title = TextView(this).apply {
-            text = "NEW // KPM PURE JNI"
-            setTextColor(Color.rgb(0, 235, 255))
-            textSize = 14f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        header.addView(title)
-
-        val hideBtn = makeMiniButton("HIDE", Color.rgb(65, 78, 102)).apply {
-            setOnClickListener { toggleMenu() }
-        }
-        header.addView(hideBtn)
-        root.addView(header)
+        closeBtn.setOnClickListener { toggleMenu() }
 
         header.setOnTouchListener(object : View.OnTouchListener {
             private var startX = 0
@@ -268,119 +254,213 @@ class FloatingMenuService : Service() {
             }
         })
 
-        val tabs = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 0, 0, dp(8))
-        }
-        val tabNames = arrayOf("STATUS", "ESP", "AIM", "SYS")
-        tabNames.forEachIndexed { idx, label ->
-            val tb = makeMiniButton(label, Color.rgb(28, 36, 52)).apply {
-                layoutParams = LinearLayout.LayoutParams(0, dp(32), 1f).apply {
-                    setMargins(dp(2), 0, dp(2), 0)
-                }
-                setOnClickListener {
-                    currentTab = idx
-                    rebuildTabContent()
-                }
-            }
-            tabs.addView(tb)
-        }
-        root.addView(tabs)
+        tabViews = arrayOf(
+            root.findViewById(R.id.tabStatus),
+            root.findViewById(R.id.tabEsp),
+            root.findViewById(R.id.tabAim),
+            root.findViewById(R.id.tabSys)
+        )
+        tabIcons = arrayOf(
+            root.findViewById(R.id.iconTabStatus),
+            root.findViewById(R.id.iconTabEsp),
+            root.findViewById(R.id.iconTabAim),
+            root.findViewById(R.id.iconTabSys)
+        )
+        tabLabels = arrayOf(
+            root.findViewById(R.id.labelTabStatus),
+            root.findViewById(R.id.labelTabEsp),
+            root.findViewById(R.id.labelTabAim),
+            root.findViewById(R.id.labelTabSys)
+        )
+        panelViews = arrayOf(
+            root.findViewById(R.id.panelStatus),
+            root.findViewById(R.id.panelEsp),
+            root.findViewById(R.id.panelAim),
+            root.findViewById(R.id.panelSys)
+        )
 
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250))
+        tabViews.forEachIndexed { idx, tab ->
+            tab.setOnClickListener { selectTab(idx) }
         }
-        contentContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        scroll.addView(contentContainer)
-        root.addView(scroll)
+
+        bindControls(root)
+        selectTab(0)
+        setupHeaderReflexAnimation()
 
         menuParams = WindowManager.LayoutParams(
-            dp(300), ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(440), dp(296),
             overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_SECURE,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(90)
-            y = dp(90)
+            x = dp(86)
+            y = dp(48)
         }
 
         root.visibility = View.GONE
         menuCardView = root
-        rebuildTabContent()
         wm.addView(menuCardView, menuParams)
+    }
+
+    private fun setupHeaderReflexAnimation() {
+        val tv = headerTitleView ?: return
+        val colors = intArrayOf(
+            Color.parseColor("#FF7B2CBF"),
+            Color.parseColor("#FFC77DFF"),
+            Color.parseColor("#FFFF9E44"),
+            Color.parseColor("#FFC77DFF"),
+            Color.parseColor("#FF7B2CBF")
+        )
+        val positions = floatArrayOf(0f, 0.28f, 0.50f, 0.72f, 1f)
+        val shader = LinearGradient(0f, 0f, 220f, 36f, colors, positions, Shader.TileMode.MIRROR)
+        val matrix = Matrix()
+        tv.paint.shader = shader
+
+        headerAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3200L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                val w = (tv.width.takeIf { it > 0 } ?: 220).toFloat()
+                val h = (tv.height.takeIf { it > 0 } ?: 36).toFloat()
+                val dx = (f * 2f - 1f) * w
+                val dy = kotlin.math.sin(f * Math.PI).toFloat() * (h * 0.65f)
+                matrix.setTranslate(dx, dy)
+                shader.setLocalMatrix(matrix)
+                tv.invalidate()
+            }
+        }
+    }
+
+    private fun selectTab(idx: Int) {
+        currentTab = idx
+        for (i in tabViews.indices) {
+            val active = (i == idx)
+            if (active) {
+                tabViews[i].setBackgroundResource(R.drawable.bg_sidebar_item_active)
+                tabIcons[i].setColorFilter(COLOR_ACTIVE_ACCENT)
+                tabLabels[i].setTextColor(COLOR_ACTIVE_ACCENT)
+                panelViews[i].visibility = View.VISIBLE
+            } else {
+                tabViews[i].background = null
+                tabIcons[i].setColorFilter(COLOR_INACTIVE_TEXT)
+                tabLabels[i].setTextColor(COLOR_INACTIVE_TEXT)
+                panelViews[i].visibility = View.GONE
+            }
+        }
+        if (idx == 0) refreshStatusText()
+    }
+
+    private fun bindControls(root: View) {
+        // ESP tab
+        bindSwitch(root, R.id.swEspBox, ModConfig.espBox) { ModConfig.espBox = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swEspLine, ModConfig.espLine) { ModConfig.espLine = it; NativeEngine.syncConfig() }
+        bindCycleButton(root, R.id.btnLineAnchor, "Line Anchor", arrayOf("Top", "Center", "Bottom"), ModConfig.espLineMode) {
+            ModConfig.espLineMode = it
+        }
+        bindSwitch(root, R.id.swEspHealth, ModConfig.espHealth) { ModConfig.espHealth = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swEspDist, ModConfig.espDistance) { ModConfig.espDistance = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swEspName, ModConfig.espName) { ModConfig.espName = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swEspCount, ModConfig.espCount) { ModConfig.espCount = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swShowBots, ModConfig.espShowBots) { ModConfig.espShowBots = it }
+        bindSeekBar(root, R.id.sbEspMaxDist, R.id.tvEspMaxDist, "ESP Max Dist", "m", 50, 400, ModConfig.espMaxDist.toInt()) {
+            ModConfig.espMaxDist = it.toFloat()
+        }
+
+        // AIM tab
+        bindSwitch(root, R.id.swAimEnable, ModConfig.aimEnabled) { ModConfig.aimEnabled = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swAimShowFov, ModConfig.aimShowFov) { ModConfig.aimShowFov = it }
+        bindSeekBar(root, R.id.sbAimFov, R.id.tvAimFov, "Aim FOV (px)", "", 40, 360, ModConfig.aimFov.toInt()) {
+            ModConfig.aimFov = it.toFloat(); NativeEngine.syncConfig()
+        }
+        bindSeekBar(root, R.id.sbAimSmooth, R.id.tvAimSmooth, "Aim Smooth (%)", "%", 10, 100, (ModConfig.aimSmooth * 100f).toInt()) {
+            ModConfig.aimSmooth = it / 100f; NativeEngine.syncConfig()
+        }
+        bindCycleButton(root, R.id.btnAimTrigger, "Aim Trigger", arrayOf("Always", "Fire", "Scope", "Fire|Scope"), ModConfig.aimTrigger) {
+            ModConfig.aimTrigger = it; NativeEngine.syncConfig()
+        }
+        bindCycleButton(root, R.id.btnAimBone, "Target Bone", arrayOf("Head", "Neck", "Chest"), ModConfig.aimBone) {
+            ModConfig.aimBone = it; NativeEngine.syncConfig()
+        }
+        bindSwitch(root, R.id.swAimIgnoreKnocked, ModConfig.aimIgnoreKnocked) { ModConfig.aimIgnoreKnocked = it; NativeEngine.syncConfig() }
+        bindSwitch(root, R.id.swAimIgnoreBots, ModConfig.aimIgnoreBots) { ModConfig.aimIgnoreBots = it; NativeEngine.syncConfig() }
+        bindSeekBar(root, R.id.sbAimMaxDist, R.id.tvAimMaxDist, "Aim Max Dist (m)", "m", 50, 300, ModConfig.aimMaxDist.toInt()) {
+            ModConfig.aimMaxDist = it.toFloat(); NativeEngine.syncConfig()
+        }
+
+        // SYS tab
+        bindSwitch(root, R.id.swLogShield, ModConfig.logShieldEnabled) { enable ->
+            ModConfig.logShieldEnabled = enable
+            Thread {
+                ModConfig.logShieldActive = NativeEngine.applyLogShield(enable)
+            }.start()
+        }
+        root.findViewById<Button>(R.id.btnExitOverlay).setOnClickListener { stopSelf() }
+    }
+
+    private fun bindSwitch(root: View, id: Int, initial: Boolean, onChanged: (Boolean) -> Unit) {
+        val sw = root.findViewById<Switch>(id)
+        sw.isChecked = initial
+        sw.setOnCheckedChangeListener { _, isChecked -> onChanged(isChecked) }
+    }
+
+    private fun bindSeekBar(
+        root: View,
+        sbId: Int,
+        tvId: Int,
+        label: String,
+        unit: String,
+        min: Int,
+        max: Int,
+        initial: Int,
+        onChange: (Int) -> Unit
+    ) {
+        val tv = root.findViewById<TextView>(tvId)
+        val sb = root.findViewById<SeekBar>(sbId)
+        val clamped = initial.coerceIn(min, max)
+        tv.text = "$label: $clamped$unit"
+        sb.max = max - min
+        sb.progress = clamped - min
+        sb.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                val v = min + progress
+                tv.text = "$label: $v$unit"
+                onChange(v)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+        })
+    }
+
+    private fun bindCycleButton(
+        root: View,
+        btnId: Int,
+        label: String,
+        options: Array<String>,
+        initialIdx: Int,
+        onSelect: (Int) -> Unit
+    ) {
+        val btn = root.findViewById<Button>(btnId)
+        var idx = initialIdx.coerceIn(0, options.lastIndex)
+        btn.text = "$label: ${options[idx]}"
+        btn.setOnClickListener {
+            idx = (idx + 1) % options.size
+            btn.text = "$label: ${options[idx]}"
+            onSelect(idx)
+        }
     }
 
     private fun toggleMenu() {
         val show = menuCardView.visibility != View.VISIBLE
         menuCardView.visibility = if (show) View.VISIBLE else View.GONE
-    }
-
-    private fun rebuildTabContent() {
-        contentContainer.removeAllViews()
-        statusSummaryText = null
-
-        when (currentTab) {
-            0 -> {
-                statusSummaryText = TextView(this).apply {
-                    setTextColor(Color.WHITE)
-                    textSize = 13f
-                    setLineSpacing(dp(4).toFloat(), 1f)
-                }
-                contentContainer.addView(statusSummaryText)
-                refreshStatusText()
-            }
-            1 -> {
-                addSwitch("ESP Box", ModConfig.espBox) { ModConfig.espBox = it; NativeEngine.syncConfig() }
-                addSwitch("ESP Line", ModConfig.espLine) { ModConfig.espLine = it; NativeEngine.syncConfig() }
-                addCycleButton(
-                    "Line Anchor", arrayOf("Top", "Center", "Bottom"), ModConfig.espLineMode
-                ) { ModConfig.espLineMode = it }
-                addSwitch("Health Bar", ModConfig.espHealth) { ModConfig.espHealth = it; NativeEngine.syncConfig() }
-                addSwitch("Distance", ModConfig.espDistance) { ModConfig.espDistance = it; NativeEngine.syncConfig() }
-                addSwitch("Player Name", ModConfig.espName) { ModConfig.espName = it; NativeEngine.syncConfig() }
-                addSwitch("Enemy Count", ModConfig.espCount) { ModConfig.espCount = it; NativeEngine.syncConfig() }
-                addSwitch("Show Bots", ModConfig.espShowBots) { ModConfig.espShowBots = it }
-                addSlider("ESP Max Dist (m)", 50, 400, ModConfig.espMaxDist.toInt()) {
-                    ModConfig.espMaxDist = it.toFloat()
-                }
-            }
-            2 -> {
-                addSwitch("Enable AimBot (C++)", ModConfig.aimEnabled) { ModConfig.aimEnabled = it; NativeEngine.syncConfig() }
-                addSwitch("Show Aim FOV", ModConfig.aimShowFov) { ModConfig.aimShowFov = it }
-                addSlider("Aim FOV (px)", 40, 360, ModConfig.aimFov.toInt()) {
-                    ModConfig.aimFov = it.toFloat(); NativeEngine.syncConfig()
-                }
-                addSlider("Aim Smooth (%)", 10, 100, (ModConfig.aimSmooth * 100f).toInt()) {
-                    ModConfig.aimSmooth = it / 100f; NativeEngine.syncConfig()
-                }
-                addCycleButton(
-                    "Aim Trigger", arrayOf("Always", "Fire", "Scope", "Fire|Scope"), ModConfig.aimTrigger
-                ) { ModConfig.aimTrigger = it; NativeEngine.syncConfig() }
-                addCycleButton(
-                    "Target Bone", arrayOf("Head", "Neck", "Chest"), ModConfig.aimBone
-                ) { ModConfig.aimBone = it; NativeEngine.syncConfig() }
-                addSwitch("Ignore Knocked", ModConfig.aimIgnoreKnocked) { ModConfig.aimIgnoreKnocked = it; NativeEngine.syncConfig() }
-                addSwitch("Ignore Bots", ModConfig.aimIgnoreBots) { ModConfig.aimIgnoreBots = it; NativeEngine.syncConfig() }
-                addSlider("Aim Max Dist (m)", 50, 300, ModConfig.aimMaxDist.toInt()) {
-                    ModConfig.aimMaxDist = it.toFloat(); NativeEngine.syncConfig()
-                }
-            }
-            else -> {
-                addSwitch("Log Shield (iptables)", ModConfig.logShieldEnabled) { enable ->
-                    ModConfig.logShieldEnabled = enable
-                    Thread {
-                        ModConfig.logShieldActive = NativeEngine.applyLogShield(enable)
-                    }.start()
-                }
-                contentContainer.addView(
-                    makeActionButton("Exit NEW Overlay", Color.rgb(200, 45, 65)).apply {
-                        setOnClickListener { stopSelf() }
-                    }
-                )
-            }
+        if (show) {
+            if (headerAnimator?.isStarted != true) headerAnimator?.start()
+            else headerAnimator?.resume()
+        } else {
+            headerAnimator?.pause()
         }
     }
 
@@ -388,7 +468,7 @@ class FloatingMenuService : Service() {
         val tv = statusSummaryText ?: return
         NativeEngine.refreshTelemetryFromActiveSlot()
         tv.text = buildString {
-            append("Brand:       NEW (v2.0-cpp-jni)\n")
+            append("Brand:       NEW ONE PRO (v2.0-cpp-jni)\n")
             append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
             append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
             append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')
@@ -399,96 +479,6 @@ class FloatingMenuService : Service() {
             append(" [").append(ModConfig.diagStage).append("]\n")
             append("Enemies:     ").append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")
-        }
-    }
-
-    private fun addSwitch(label: String, initial: Boolean, onChanged: (Boolean) -> Unit) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
-        }
-        val tv = TextView(this).apply {
-            text = label
-            setTextColor(Color.rgb(225, 232, 242))
-            textSize = 13f
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        val sw = Switch(this).apply {
-            isChecked = initial
-            setOnCheckedChangeListener { _, isChecked -> onChanged(isChecked) }
-        }
-        row.addView(tv)
-        row.addView(sw)
-        contentContainer.addView(row)
-    }
-
-    private fun addSlider(label: String, min: Int, max: Int, initial: Int, onChange: (Int) -> Unit) {
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
-        }
-        val tv = TextView(this).apply {
-            text = "$label: $initial"
-            setTextColor(Color.rgb(200, 212, 230))
-            textSize = 12f
-        }
-        val sb = SeekBar(this).apply {
-            this.max = max - min
-            progress = (initial - min).coerceIn(0, max - min)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    val value = min + progress
-                    tv.text = "$label: $value"
-                    onChange(value)
-                }
-                override fun onStartTrackingTouch(seekBar: SeekBar) {}
-                override fun onStopTrackingTouch(seekBar: SeekBar) {}
-            })
-        }
-        wrap.addView(tv)
-        wrap.addView(sb)
-        contentContainer.addView(wrap)
-    }
-
-    private fun addCycleButton(label: String, options: Array<String>, initialIdx: Int, onSelect: (Int) -> Unit) {
-        var idx = initialIdx.coerceIn(0, options.lastIndex)
-        lateinit var btn: Button
-        btn = makeActionButton("$label: ${options[idx]}", Color.rgb(34, 48, 74)).apply {
-            setOnClickListener {
-                idx = (idx + 1) % options.size
-                btn.text = "$label: ${options[idx]}"
-                onSelect(idx)
-            }
-        }
-        contentContainer.addView(btn)
-    }
-
-    private fun makeMiniButton(text: String, bgColor: Int): Button {
-        return Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            textSize = 11f
-            setPadding(dp(8), dp(2), dp(8), dp(2))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(6).toFloat()
-                setColor(bgColor)
-            }
-        }
-    }
-
-    private fun makeActionButton(text: String, bgColor: Int): Button {
-        return Button(this).apply {
-            this.text = text
-            setTextColor(Color.WHITE)
-            textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)).apply {
-                setMargins(0, dp(4), 0, dp(4))
-            }
-            background = GradientDrawable().apply {
-                cornerRadius = dp(8).toFloat()
-                setColor(bgColor)
-            }
         }
     }
 
