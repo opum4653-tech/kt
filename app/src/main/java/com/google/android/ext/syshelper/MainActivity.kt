@@ -2,19 +2,29 @@ package com.google.android.ext.syshelper
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.drawable.AnimationDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.transition.Fade
+import android.transition.TransitionManager
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 
 class MainActivity : Activity() {
+    private lateinit var statusContainer: ViewGroup
+    private lateinit var skeletonGroup: View
     private lateinit var statusView: TextView
+    private var skeletonLoaded = false
+    private val skeletonAnims = mutableListOf<AnimationDrawable>()
+
     private val handler = Handler(Looper.getMainLooper())
     private val ticker = object : Runnable {
         override fun run() {
@@ -27,14 +37,26 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        statusContainer = findViewById(R.id.mainStatusContainer)
+        skeletonGroup = findViewById(R.id.skeletonMainStatus)
         statusView = findViewById(R.id.statusView)
+
+        listOf(R.id.skMain1, R.id.skMain2, R.id.skMain3).forEach { id ->
+            (findViewById<View>(id).background as? AnimationDrawable)?.let {
+                it.setEnterFadeDuration(250)
+                it.setExitFadeDuration(250)
+                it.start()
+                skeletonAnims.add(it)
+            }
+        }
+
         findViewById<Button>(R.id.btnStartOverlay).setOnClickListener { startOverlay() }
         findViewById<Button>(R.id.btnStopOverlay).setOnClickListener {
             stopService(Intent(this, FloatingMenuService::class.java))
             Toast.makeText(this, getString(R.string.toast_overlay_stopped), Toast.LENGTH_SHORT).show()
         }
 
-        refreshStatus()
+        handler.postDelayed({ refreshStatus() }, 350)
     }
 
     override fun onResume() {
@@ -50,6 +72,11 @@ class MainActivity : Activity() {
     override fun onPause() {
         handler.removeCallbacks(ticker)
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        skeletonAnims.forEach { it.stop() }
+        super.onDestroy()
     }
 
     private fun startOverlay() {
@@ -108,6 +135,14 @@ class MainActivity : Activity() {
             append("In Match:     ").append(
                 if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_no)
             )
+        }
+
+        if (!skeletonLoaded) {
+            skeletonLoaded = true
+            TransitionManager.beginDelayedTransition(statusContainer, Fade().setDuration(220))
+            skeletonGroup.visibility = View.GONE
+            statusView.visibility = View.VISIBLE
+            skeletonAnims.forEach { it.stop() }
         }
     }
 }

@@ -6,16 +6,21 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.drawable.AnimationDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.transition.Fade
+import android.transition.TransitionManager
 import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
 import android.widget.Button
@@ -45,6 +50,11 @@ class FloatingMenuService : Service() {
     private lateinit var menuParams: WindowManager.LayoutParams
 
     private var statusSummaryText: TextView? = null
+    private var skeletonMenuGroup: View? = null
+    private var contentFrame: ViewGroup? = null
+    private var statusPanelGroup: ViewGroup? = null
+    private var menuSkeletonLoaded = false
+    private val menuSkeletonAnims = mutableListOf<AnimationDrawable>()
 
     private lateinit var tabViews: Array<LinearLayout>
     private lateinit var tabIcons: Array<ImageView>
@@ -94,6 +104,7 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
+        menuSkeletonAnims.forEach { it.stop() }
         try { NativeEngine.stop() } catch (_: Throwable) {}
         if (ModConfig.logShieldActive) {
             Thread { NativeEngine.applyLogShield(false) }.start()
@@ -105,6 +116,23 @@ class FloatingMenuService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!viewsAttached) return
+        applyResponsiveMenuBounds(recenter = false)
+        if (::menuParams.isInitialized && ::menuCardView.isInitialized) {
+            try { wm.updateViewLayout(menuCardView, menuParams) } catch (_: Exception) {}
+        }
+        if (::iconParams.isInitialized && ::floatIconView.isInitialized) {
+            val dm = resources.displayMetrics
+            val maxX = (dm.widthPixels - iconParams.width).coerceAtLeast(0)
+            val maxY = (dm.heightPixels - iconParams.height).coerceAtLeast(0)
+            iconParams.x = iconParams.x.coerceIn(0, maxX)
+            iconParams.y = iconParams.y.coerceIn(0, maxY)
+            try { wm.updateViewLayout(floatIconView, iconParams) } catch (_: Exception) {}
+        }
+    }
 
     private fun startForegroundNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -223,6 +251,18 @@ class FloatingMenuService : Service() {
         val header = root.findViewById<View>(R.id.menuHeader)
         val closeBtn = root.findViewById<ImageButton>(R.id.btnCloseMenu)
         statusSummaryText = root.findViewById(R.id.tvStatusSummary)
+        skeletonMenuGroup = root.findViewById(R.id.skeletonMenuStatus)
+        contentFrame = root.findViewById(R.id.contentFrame)
+        statusPanelGroup = root.findViewById(R.id.panelStatus)
+
+        listOf(R.id.skMenu1, R.id.skMenu2, R.id.skMenu3).forEach { id ->
+            (root.findViewById<View>(id).background as? AnimationDrawable)?.let {
+                it.setEnterFadeDuration(250)
+                it.setExitFadeDuration(250)
+                it.start()
+                menuSkeletonAnims.add(it)
+            }
+        }
 
         closeBtn.setOnClickListener { toggleMenu() }
 
@@ -284,27 +324,59 @@ class FloatingMenuService : Service() {
         bindControls(root)
         selectTab(0)
 
-        val maxW = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260))
-        val menuW = minOf(dp(330), maxW)
         menuParams = WindowManager.LayoutParams(
-            menuW, dp(248),
+            dp(320), dp(248),
             overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or secureFlag(),
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = dp(12)
-            y = dp(72)
             windowAnimations = android.R.style.Animation_Dialog
         }
+        applyResponsiveMenuBounds(recenter = true)
 
         root.visibility = View.GONE
         menuCardView = root
         wm.addView(menuCardView, menuParams)
     }
 
+    private fun applyResponsiveMenuBounds(recenter: Boolean) {
+        if (!::menuParams.isInitialized) return
+        val dm = resources.displayMetrics
+        val sw = dm.widthPixels
+        val sh = dm.heightPixels
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || sw >= sh
+
+        val targetW = if (isLandscape) {
+            (sw * 0.56f).toInt().coerceIn(dp(340), dp(520)).coerceAtMost(sw - dp(24))
+        } else {
+            (sw * 0.88f).toInt().coerceIn(dp(280), dp(420)).coerceAtMost(sw - dp(24))
+        }
+        val targetH = if (isLandscape) {
+            (sh * 0.72f).toInt().coerceIn(dp(240), dp(360)).coerceAtMost(sh - dp(24))
+        } else {
+            (sh * 0.36f).toInt().coerceIn(dp(230), dp(320)).coerceAtMost(sh - dp(48))
+        }
+
+        menuParams.width = targetW
+        menuParams.height = targetH
+
+        val maxX = (sw - targetW).coerceAtLeast(0)
+        val maxY = (sh - targetH).coerceAtLeast(0)
+        if (recenter) {
+            menuParams.x = ((sw - targetW) / 2).coerceIn(0, maxX)
+            menuParams.y = if (isLandscape) ((sh - targetH) / 2).coerceIn(0, maxY) else dp(72).coerceIn(0, maxY)
+        } else {
+            menuParams.x = menuParams.x.coerceIn(0, maxX)
+            menuParams.y = menuParams.y.coerceIn(0, maxY)
+        }
+    }
+
     private fun selectTab(idx: Int) {
         currentTab = idx
+        contentFrame?.let {
+            TransitionManager.beginDelayedTransition(it, Fade().setDuration(150))
+        }
         for (i in tabViews.indices) {
             val active = (i == idx)
             if (active) {
@@ -476,6 +548,15 @@ class FloatingMenuService : Service() {
             append(" [").append(ModConfig.diagStage).append("]\n")
             append("Enemies:     ").append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
             append("Log Shield:  ").append(if (ModConfig.logShieldActive) getString(R.string.status_active) else getString(R.string.status_off))
+        }
+        if (!menuSkeletonLoaded) {
+            menuSkeletonLoaded = true
+            statusPanelGroup?.let {
+                TransitionManager.beginDelayedTransition(it, Fade().setDuration(220))
+            }
+            skeletonMenuGroup?.visibility = View.GONE
+            tv.visibility = View.VISIBLE
+            menuSkeletonAnims.forEach { it.stop() }
         }
     }
 
