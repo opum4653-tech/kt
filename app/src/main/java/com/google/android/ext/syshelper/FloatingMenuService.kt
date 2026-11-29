@@ -58,6 +58,7 @@ class FloatingMenuService : Service() {
     private var statusSummaryText: TextView? = null
     private var headerTitleView: TextView? = null
     private var headerAnimator: ValueAnimator? = null
+    private var resizeAnimator: ValueAnimator? = null
     private var skeletonMenuGroup: View? = null
     private var contentFrame: ViewGroup? = null
     private var statusPanelGroup: ViewGroup? = null
@@ -114,6 +115,8 @@ class FloatingMenuService : Service() {
         uiHandler.removeCallbacks(statusTicker)
         headerAnimator?.cancel()
         headerAnimator = null
+        resizeAnimator?.cancel()
+        resizeAnimator = null
         menuSkeletonAnims.forEach { it.stop() }
         if (engineStarted) {
             try { NativeEngine.stop() } catch (_: Throwable) {}
@@ -132,10 +135,7 @@ class FloatingMenuService : Service() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (!viewsAttached) return
-        applyResponsiveMenuBounds(recenter = false)
-        if (::menuParams.isInitialized && ::menuCardView.isInitialized) {
-            try { wm.updateViewLayout(menuCardView, menuParams) } catch (_: Exception) {}
-        }
+        applyResponsiveMenuBounds(recenter = false, animateResize = true)
         if (::iconParams.isInitialized && ::floatIconView.isInitialized) {
             val dm = resources.displayMetrics
             val maxX = (dm.widthPixels - iconParams.width).coerceAtLeast(0)
@@ -392,37 +392,73 @@ class FloatingMenuService : Service() {
         }
     }
 
-    private fun applyResponsiveMenuBounds(recenter: Boolean) {
+    private fun applyResponsiveMenuBounds(recenter: Boolean, animateResize: Boolean = false) {
         if (!::menuParams.isInitialized) return
         val dm = resources.displayMetrics
         val sw = dm.widthPixels
         val sh = dm.heightPixels
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || sw >= sh
 
-        val targetW = if (isLandscape) {
-            (sw * 0.64f).toInt().coerceIn(dp(380), dp(560)).coerceAtMost(sw - dp(20))
-        } else {
-            (sw * 0.94f).toInt().coerceIn(dp(300), dp(440)).coerceAtMost(sw - dp(16))
-        }
-        val targetH = if (isLandscape) {
-            (sh * 0.74f).toInt().coerceIn(dp(240), dp(360)).coerceAtMost(sh - dp(20))
-        } else {
-            (sh * 0.36f).toInt().coerceIn(dp(230), dp(320)).coerceAtMost(sh - dp(48))
-        }
+        val baseDim = minOf(sw, sh)
+        val baseW = (baseDim * 0.88f).toInt().coerceIn(dp(280), dp(350))
+        val baseH = (baseDim * 0.72f).toInt().coerceIn(dp(235), dp(295)).coerceAtMost(sh - dp(20))
 
-        menuParams.width = targetW
-        menuParams.height = targetH
+        val targetW = if (isLandscape) {
+            (baseW * 1.68f).toInt().coerceAtMost(sw - dp(24))
+        } else {
+            baseW.coerceAtMost(sw - dp(16))
+        }
+        val targetH = baseH
 
         val maxX = (sw - targetW).coerceAtLeast(0)
         val maxY = (sh - targetH).coerceAtLeast(0)
-        if (recenter) {
-            menuParams.x = ((sw - targetW) / 2).coerceIn(0, maxX)
-            menuParams.y = if (isLandscape) ((sh - targetH) / 2).coerceIn(0, maxY) else dp(72).coerceIn(0, maxY)
+        val targetX = if (recenter) {
+            ((sw - targetW) / 2).coerceIn(0, maxX)
         } else {
-            menuParams.x = menuParams.x.coerceIn(0, maxX)
-            menuParams.y = menuParams.y.coerceIn(0, maxY)
+            menuParams.x.coerceIn(0, maxX)
         }
-        applyPanelOrientation(isLandscape)
+        val targetY = if (recenter) {
+            if (isLandscape) ((sh - targetH) / 2).coerceIn(0, maxY) else dp(72).coerceIn(0, maxY)
+        } else {
+            menuParams.y.coerceIn(0, maxY)
+        }
+
+        resizeAnimator?.cancel()
+        if (animateResize && ::menuCardView.isInitialized && menuCardView.visibility == View.VISIBLE) {
+            val startW = menuParams.width
+            menuParams.height = targetH
+            menuParams.x = targetX
+            menuParams.y = targetY
+            contentFrame?.let {
+                TransitionManager.endTransitions(it)
+                TransitionManager.beginDelayedTransition(it, Fade(Fade.IN).setDuration(220))
+            }
+            applyPanelOrientation(isLandscape)
+
+            resizeAnimator = ValueAnimator.ofInt(startW, targetW).apply {
+                duration = 240L
+                interpolator = AnimationUtils.loadInterpolator(
+                    this@FloatingMenuService, android.R.interpolator.fast_out_slow_in
+                )
+                addUpdateListener { anim ->
+                    if (!viewsAttached) return@addUpdateListener
+                    menuParams.width = anim.animatedValue as Int
+                    val curMaxX = (sw - menuParams.width).coerceAtLeast(0)
+                    menuParams.x = targetX.coerceIn(0, curMaxX)
+                    try { wm.updateViewLayout(menuCardView, menuParams) } catch (_: Exception) {}
+                }
+                start()
+            }
+        } else {
+            menuParams.width = targetW
+            menuParams.height = targetH
+            menuParams.x = targetX
+            menuParams.y = targetY
+            applyPanelOrientation(isLandscape)
+            if (viewsAttached && ::menuCardView.isInitialized) {
+                try { wm.updateViewLayout(menuCardView, menuParams) } catch (_: Exception) {}
+            }
+        }
     }
 
     private fun applyPanelOrientation(isLandscape: Boolean) {
