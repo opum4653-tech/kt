@@ -6,7 +6,7 @@
     android:background="@drawable/bg_float_icon"
     android:fontFamily="sans-serif-medium"
     android:gravity="center"
-    android:text="NEW"
-    android:textColor="#FFFF8C1A"
+    android:text="@string/brand_float_short"
+    android:textColor="@color/accent_orange_light"
     android:textSize="12sp"
     android:textStyle="bold" />

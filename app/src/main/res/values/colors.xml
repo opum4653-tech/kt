@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_root">#EE110D1B</color>
+    <color name="bg_activity">#FF0D0A16</color>
+    <color name="bg_sidebar">#FF0C0915</color>
+    <color name="bg_sidebar_active">#FF241A3A</color>
+    <color name="bg_card">#FF1B152C</color>
+    <color name="bg_pill_btn">#FF2A1F44</color>
+    <color name="bg_close_btn">#FF241B38</color>
+    <color name="bg_exit_btn">#FFB8283D</color>
+    <color name="divider_purple">#FF231A38</color>
+
+    <color name="accent_orange">#FFFF7A00</color>
+    <color name="accent_orange_light">#FFFF9E44</color>
+    <color name="accent_purple_deep">#FF7B2CBF</color>
+    <color name="accent_purple_light">#FFC77DFF</color>
+
+    <color name="text_primary">#FFF2EEFF</color>
+    <color name="text_secondary">#FFD7CCE8</color>
+    <color name="text_muted">#FF968BB5</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

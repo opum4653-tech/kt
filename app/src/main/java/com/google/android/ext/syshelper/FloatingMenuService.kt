@@ -35,9 +35,10 @@ import kotlin.math.abs
 class FloatingMenuService : Service() {
     companion object {
         private const val CHANNEL_ID = "new_overlay_svc"
-        private val COLOR_ACTIVE_ACCENT = Color.parseColor("#FFFF7A00")
-        private val COLOR_INACTIVE_TEXT = Color.parseColor("#FF968BB5")
     }
+
+    private var colorActiveAccent = 0
+    private var colorInactiveText = 0
 
     private lateinit var wm: WindowManager
     private lateinit var espView: EspOverlayView
@@ -70,6 +71,9 @@ class FloatingMenuService : Service() {
     override fun onCreate() {
         super.onCreate()
         startForegroundNotification()
+
+        colorActiveAccent = getColor(R.color.accent_orange)
+        colorInactiveText = getColor(R.color.text_muted)
 
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         espView = EspOverlayView(this)
@@ -113,7 +117,7 @@ class FloatingMenuService : Service() {
     private fun startForegroundNotification() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
-                CHANNEL_ID, "NEW ONE PRO Overlay", NotificationManager.IMPORTANCE_LOW
+                CHANNEL_ID, getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_LOW
             )
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(ch)
         }
@@ -124,8 +128,8 @@ class FloatingMenuService : Service() {
             android.app.Notification.Builder(this)
         }
         val n = nb
-            .setContentTitle("NEW ONE PRO")
-            .setContentText("Overlay Active")
+            .setContentTitle(getString(R.string.notif_title))
+            .setContentText(getString(R.string.notif_text))
             .setSmallIcon(android.R.drawable.ic_menu_compass)
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -341,13 +345,13 @@ class FloatingMenuService : Service() {
             val active = (i == idx)
             if (active) {
                 tabViews[i].setBackgroundResource(R.drawable.bg_sidebar_item_active)
-                tabIcons[i].setColorFilter(COLOR_ACTIVE_ACCENT)
-                tabLabels[i].setTextColor(COLOR_ACTIVE_ACCENT)
+                tabIcons[i].setColorFilter(colorActiveAccent)
+                tabLabels[i].setTextColor(colorActiveAccent)
                 panelViews[i].visibility = View.VISIBLE
             } else {
                 tabViews[i].background = null
-                tabIcons[i].setColorFilter(COLOR_INACTIVE_TEXT)
-                tabLabels[i].setTextColor(COLOR_INACTIVE_TEXT)
+                tabIcons[i].setColorFilter(colorInactiveText)
+                tabLabels[i].setTextColor(colorInactiveText)
                 panelViews[i].visibility = View.GONE
             }
         }
@@ -358,7 +362,11 @@ class FloatingMenuService : Service() {
         // ESP tab
         bindSwitch(root, R.id.swEspBox, ModConfig.espBox) { ModConfig.espBox = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swEspLine, ModConfig.espLine) { ModConfig.espLine = it; NativeEngine.syncConfig() }
-        bindCycleButton(root, R.id.btnLineAnchor, "Line Anchor", arrayOf("Top", "Center", "Bottom"), ModConfig.espLineMode) {
+        bindCycleButton(
+            root, R.id.btnLineAnchor, getString(R.string.lbl_line_anchor),
+            arrayOf(getString(R.string.anchor_top), getString(R.string.anchor_center), getString(R.string.anchor_bottom)),
+            ModConfig.espLineMode
+        ) {
             ModConfig.espLineMode = it
         }
         bindSwitch(root, R.id.swEspHealth, ModConfig.espHealth) { ModConfig.espHealth = it; NativeEngine.syncConfig() }
@@ -366,28 +374,36 @@ class FloatingMenuService : Service() {
         bindSwitch(root, R.id.swEspName, ModConfig.espName) { ModConfig.espName = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swEspCount, ModConfig.espCount) { ModConfig.espCount = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swShowBots, ModConfig.espShowBots) { ModConfig.espShowBots = it }
-        bindSeekBar(root, R.id.sbEspMaxDist, R.id.tvEspMaxDist, "ESP Max Dist", "m", 50, 400, ModConfig.espMaxDist.toInt()) {
+        bindSeekBar(root, R.id.sbEspMaxDist, R.id.tvEspMaxDist, getString(R.string.lbl_esp_max_dist), "m", 50, 400, ModConfig.espMaxDist.toInt()) {
             ModConfig.espMaxDist = it.toFloat()
         }
 
         // AIM tab
         bindSwitch(root, R.id.swAimEnable, ModConfig.aimEnabled) { ModConfig.aimEnabled = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swAimShowFov, ModConfig.aimShowFov) { ModConfig.aimShowFov = it }
-        bindSeekBar(root, R.id.sbAimFov, R.id.tvAimFov, "Aim FOV (px)", "", 40, 360, ModConfig.aimFov.toInt()) {
+        bindSeekBar(root, R.id.sbAimFov, R.id.tvAimFov, getString(R.string.lbl_aim_fov), "", 40, 360, ModConfig.aimFov.toInt()) {
             ModConfig.aimFov = it.toFloat(); NativeEngine.syncConfig()
         }
-        bindSeekBar(root, R.id.sbAimSmooth, R.id.tvAimSmooth, "Aim Smooth (%)", "%", 10, 100, (ModConfig.aimSmooth * 100f).toInt()) {
+        bindSeekBar(root, R.id.sbAimSmooth, R.id.tvAimSmooth, getString(R.string.lbl_aim_smooth), "%", 10, 100, (ModConfig.aimSmooth * 100f).toInt()) {
             ModConfig.aimSmooth = it / 100f; NativeEngine.syncConfig()
         }
-        bindCycleButton(root, R.id.btnAimTrigger, "Aim Trigger", arrayOf("Always", "Fire", "Scope", "Fire|Scope"), ModConfig.aimTrigger) {
+        bindCycleButton(
+            root, R.id.btnAimTrigger, getString(R.string.lbl_aim_trigger),
+            arrayOf(getString(R.string.trigger_always), getString(R.string.trigger_fire), getString(R.string.trigger_scope), getString(R.string.trigger_fire_scope)),
+            ModConfig.aimTrigger
+        ) {
             ModConfig.aimTrigger = it; NativeEngine.syncConfig()
         }
-        bindCycleButton(root, R.id.btnAimBone, "Target Bone", arrayOf("Head", "Neck", "Chest"), ModConfig.aimBone) {
+        bindCycleButton(
+            root, R.id.btnAimBone, getString(R.string.lbl_aim_bone),
+            arrayOf(getString(R.string.bone_head), getString(R.string.bone_neck), getString(R.string.bone_chest)),
+            ModConfig.aimBone
+        ) {
             ModConfig.aimBone = it; NativeEngine.syncConfig()
         }
         bindSwitch(root, R.id.swAimIgnoreKnocked, ModConfig.aimIgnoreKnocked) { ModConfig.aimIgnoreKnocked = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swAimIgnoreBots, ModConfig.aimIgnoreBots) { ModConfig.aimIgnoreBots = it; NativeEngine.syncConfig() }
-        bindSeekBar(root, R.id.sbAimMaxDist, R.id.tvAimMaxDist, "Aim Max Dist (m)", "m", 50, 300, ModConfig.aimMaxDist.toInt()) {
+        bindSeekBar(root, R.id.sbAimMaxDist, R.id.tvAimMaxDist, getString(R.string.lbl_aim_max_dist), "m", 50, 300, ModConfig.aimMaxDist.toInt()) {
             ModConfig.aimMaxDist = it.toFloat(); NativeEngine.syncConfig()
         }
 
@@ -468,17 +484,17 @@ class FloatingMenuService : Service() {
         val tv = statusSummaryText ?: return
         NativeEngine.refreshTelemetryFromActiveSlot()
         tv.text = buildString {
-            append("Brand:       NEW ONE PRO (v2.0-cpp-jni)\n")
-            append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) "ACTIVE" else "OFFLINE").append('\n')
-            append("PhysWalk:    ").append(if (ModConfig.physWalk) "ENABLED" else "UNKNOWN").append('\n')
-            append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else "WAITING").append('\n')
+            append("Brand:       ").append(getString(R.string.brand_title)).append(" (v2.0-cpp-jni)\n")
+            append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) getString(R.string.status_active) else getString(R.string.status_offline)).append('\n')
+            append("PhysWalk:    ").append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
+            append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting)).append('\n')
             append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16))
             if (ModConfig.suDenied) append(" (GRANT SU!)")
             append('\n')
-            append("In Match:    ").append(if (ModConfig.inMatch) "YES" else "LOBBY / IDLE")
+            append("In Match:    ").append(if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_lobby))
             append(" [").append(ModConfig.diagStage).append("]\n")
             append("Enemies:     ").append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
-            append("Log Shield:  ").append(if (ModConfig.logShieldActive) "ACTIVE" else "OFF")
+            append("Log Shield:  ").append(if (ModConfig.logShieldActive) getString(R.string.status_active) else getString(R.string.status_off))
         }
     }
 
