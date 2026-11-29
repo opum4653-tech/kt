@@ -508,8 +508,8 @@ class FloatingMenuService : Service() {
         if (isLandscape) {
             singleScroll.visibility = View.GONE
             dualRow.visibility = View.VISIBLE
-            dualLeft.addView(sliders)
-            dualRight.addView(switches)
+            dualLeft.addView(switches)
+            dualRight.addView(sliders)
         } else {
             dualRow.visibility = View.GONE
             singleScroll.visibility = View.VISIBLE
@@ -665,6 +665,9 @@ class FloatingMenuService : Service() {
 
     private fun bindSwitch(root: View, id: Int, initial: Boolean, onChanged: (Boolean) -> Unit) {
         val sw = root.findViewById<Switch>(id)
+        sw.switchMinWidth = dp(42)
+        sw.thumbTextPadding = 0
+        sw.showText = false
         sw.isChecked = initial
         sw.setOnCheckedChangeListener { _, isChecked ->
             onChanged(isChecked)
