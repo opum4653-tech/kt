@@ -422,6 +422,64 @@ class FloatingMenuService : Service() {
             menuParams.x = menuParams.x.coerceIn(0, maxX)
             menuParams.y = menuParams.y.coerceIn(0, maxY)
         }
+        applyPanelOrientation(isLandscape)
+    }
+
+    private fun applyPanelOrientation(isLandscape: Boolean) {
+        val root = if (::menuCardView.isInitialized) menuCardView else menuRootGroup ?: return
+        applyTabOrientation(
+            root, isLandscape,
+            R.id.espSingleScroll, R.id.espSingleInner,
+            R.id.espDualRow, R.id.espDualLeft, R.id.espDualRight,
+            R.id.espSlidersList, R.id.espSwitchesList
+        )
+        applyTabOrientation(
+            root, isLandscape,
+            R.id.aimSingleScroll, R.id.aimSingleInner,
+            R.id.aimDualRow, R.id.aimDualLeft, R.id.aimDualRight,
+            R.id.aimSlidersList, R.id.aimSwitchesList
+        )
+        applyTabOrientation(
+            root, isLandscape,
+            R.id.sysSingleScroll, R.id.sysSingleInner,
+            R.id.sysDualRow, R.id.sysDualLeft, R.id.sysDualRight,
+            R.id.sysSlidersList, R.id.sysSwitchesList
+        )
+    }
+
+    private fun applyTabOrientation(
+        root: View,
+        isLandscape: Boolean,
+        singleScrollId: Int,
+        singleInnerId: Int,
+        dualRowId: Int,
+        dualLeftId: Int,
+        dualRightId: Int,
+        slidersId: Int,
+        switchesId: Int
+    ) {
+        val singleScroll = root.findViewById<View>(singleScrollId) ?: return
+        val singleInner = root.findViewById<ViewGroup>(singleInnerId) ?: return
+        val dualRow = root.findViewById<View>(dualRowId) ?: return
+        val dualLeft = root.findViewById<ViewGroup>(dualLeftId) ?: return
+        val dualRight = root.findViewById<ViewGroup>(dualRightId) ?: return
+        val sliders = root.findViewById<View>(slidersId) ?: return
+        val switches = root.findViewById<View>(switchesId) ?: return
+
+        (sliders.parent as? ViewGroup)?.removeView(sliders)
+        (switches.parent as? ViewGroup)?.removeView(switches)
+
+        if (isLandscape) {
+            singleScroll.visibility = View.GONE
+            dualRow.visibility = View.VISIBLE
+            dualLeft.addView(sliders)
+            dualRight.addView(switches)
+        } else {
+            dualRow.visibility = View.GONE
+            singleScroll.visibility = View.VISIBLE
+            singleInner.addView(switches)
+            singleInner.addView(sliders)
+        }
     }
 
     private fun selectTab(idx: Int, animate: Boolean = true) {
