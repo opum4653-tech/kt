@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NEW PRO</string>
-    <string name="brand_title">NEW PRO</string>
+    <string name="app_name">NEW PRO MOD</string>
+    <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
     <string name="main_subtitle">Pro Gaming Overlay</string>
 
@@ -11,12 +11,12 @@
     <string name="btn_master_start">START</string>
     <string name="lbl_starting_engine">Starting Engine...</string>
     <string name="toast_grant_overlay">Grant overlay permission first</string>
-    <string name="toast_overlay_started">NEW PRO overlay started</string>
+    <string name="toast_overlay_started">NEW PRO MOD overlay started</string>
     <string name="toast_overlay_stopped">Overlay stopped</string>
 
     <!-- Foreground Notification -->
-    <string name="notif_channel_name">NEW PRO Overlay</string>
-    <string name="notif_title">NEW PRO</string>
+    <string name="notif_channel_name">NEW PRO MOD Overlay</string>
+    <string name="notif_title">NEW PRO MOD</string>
     <string name="notif_text">Overlay Active</string>
 
     <!-- Sidebar Tabs -->
@@ -62,7 +62,7 @@
     <!-- SYS Controls -->
     <string name="lbl_streamer_mode">Streamer Mode (Block Rec/SS)</string>
     <string name="lbl_log_shield">Log Shield (iptables)</string>
-    <string name="btn_exit_overlay">Exit NEW PRO</string>
+    <string name="btn_exit_overlay">Exit NEW PRO MOD</string>
 
     <!-- Status Card Field Names -->
     <string name="lbl_st_overlay_perm">Overlay Perm:</string>
