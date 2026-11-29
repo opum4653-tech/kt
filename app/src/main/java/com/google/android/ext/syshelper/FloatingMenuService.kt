@@ -63,6 +63,7 @@ class FloatingMenuService : Service() {
     private var contentFrame: ViewGroup? = null
     private var statusPanelGroup: ViewGroup? = null
     private var menuRootGroup: ViewGroup? = null
+    private var sidebarRailView: View? = null
     private var btnMasterStart: Button? = null
     private var layoutStartProgress: View? = null
     private var menuSkeletonLoaded = false
@@ -271,6 +272,7 @@ class FloatingMenuService : Service() {
         contentFrame = root.findViewById(R.id.contentFrame)
         statusPanelGroup = root.findViewById(R.id.panelStatus)
         menuRootGroup = root.findViewById(R.id.menuRoot)
+        sidebarRailView = root.findViewById(R.id.sidebarRail)
         btnMasterStart = root.findViewById(R.id.btnMasterStart)
         layoutStartProgress = root.findViewById(R.id.layoutStartProgress)
 
@@ -401,7 +403,7 @@ class FloatingMenuService : Service() {
 
         val baseDim = minOf(sw, sh)
         val baseW = (baseDim * 0.76f).toInt().coerceIn(dp(240), dp(280))
-        val baseH = (baseDim * 0.60f).toInt().coerceIn(dp(200), dp(245)).coerceAtMost(sh - dp(24))
+        val baseH = (baseDim * 0.66f).toInt().coerceIn(dp(224), dp(268)).coerceAtMost(sh - dp(20))
 
         val targetW = if (isLandscape) {
             (baseW * 1.50f).toInt().coerceIn(dp(340), dp(410)).coerceAtMost(sw - dp(32))
@@ -648,6 +650,7 @@ class FloatingMenuService : Service() {
                     layoutStartProgress?.visibility = View.GONE
                     tabViews[0].visibility = View.GONE
                     panelViews[0].visibility = View.GONE
+                    sidebarRailView?.visibility = View.VISIBLE
                     tabViews[1].visibility = View.VISIBLE
                     tabViews[2].visibility = View.VISIBLE
                     tabViews[3].visibility = View.VISIBLE
