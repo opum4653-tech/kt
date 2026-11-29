@@ -3,19 +3,19 @@
     <string name="app_name">NEW PRO MOD</string>
     <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
-    <string name="main_subtitle">প্রো গেমিং ওভারলে</string>
+    <string name="main_subtitle">প্রো গেমিং স্যুট</string>
 
-    <string name="btn_start_overlay">ওভারলে চালু করুন</string>
-    <string name="btn_stop_overlay">ওভারলে বন্ধ করুন</string>
+    <string name="btn_start_overlay">চালু করুন</string>
+    <string name="btn_stop_overlay">বন্ধ করুন</string>
     <string name="btn_master_start">শুরু করুন</string>
     <string name="lbl_starting_engine">ইঞ্জিন চালু হচ্ছে...</string>
-    <string name="toast_grant_overlay">প্রথমে ওভারলে পারমিশন দিন</string>
+    <string name="toast_grant_overlay">প্রথমে ডিসপ্লে পারমিশন দিন</string>
     <string name="toast_overlay_started">NEW PRO MOD চালু হয়েছে</string>
-    <string name="toast_overlay_stopped">ওভারলে বন্ধ হয়েছে</string>
+    <string name="toast_overlay_stopped">বন্ধ হয়েছে</string>
 
-    <string name="notif_channel_name">NEW PRO MOD ওভারলে</string>
+    <string name="notif_channel_name">NEW PRO MOD সার্ভিস</string>
     <string name="notif_title">NEW PRO MOD</string>
-    <string name="notif_text">ওভারলে সক্রিয়</string>
+    <string name="notif_text">সক্রিয়</string>
 
     <string name="tab_status">স্ট্যাটাস</string>
     <string name="tab_esp">ESP</string>
@@ -58,7 +58,7 @@
     <string name="lbl_log_shield">লগ শিল্ড (iptables)</string>
     <string name="btn_exit_overlay">NEW PRO MOD বন্ধ করুন</string>
 
-    <string name="lbl_st_overlay_perm">ওভারলে অনুমতি:</string>
+    <string name="lbl_st_overlay_perm">ডিসপ্লে অনুমতি:</string>
     <string name="lbl_st_brand">ব্র্যান্ড:</string>
     <string name="lbl_st_engine">ইঞ্জিন:</string>
     <string name="lbl_st_protection">সুরক্ষা:</string>

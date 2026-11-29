@@ -3,19 +3,19 @@
     <string name="app_name">NEW PRO MOD</string>
     <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
-    <string name="main_subtitle">Overlay Gaming Pro</string>
+    <string name="main_subtitle">Suite Gaming Pro</string>
 
-    <string name="btn_start_overlay">INICIAR OVERLAY</string>
-    <string name="btn_stop_overlay">DETENER OVERLAY</string>
+    <string name="btn_start_overlay">INICIAR</string>
+    <string name="btn_stop_overlay">DETENER</string>
     <string name="btn_master_start">INICIAR</string>
     <string name="lbl_starting_engine">Iniciando motor...</string>
-    <string name="toast_grant_overlay">Concede el permiso de superposición primero</string>
+    <string name="toast_grant_overlay">Concede el permiso de pantalla primero</string>
     <string name="toast_overlay_started">NEW PRO MOD iniciado</string>
-    <string name="toast_overlay_stopped">Overlay detenido</string>
+    <string name="toast_overlay_stopped">Detenido</string>
 
-    <string name="notif_channel_name">Overlay NEW PRO MOD</string>
+    <string name="notif_channel_name">Servicio NEW PRO MOD</string>
     <string name="notif_title">NEW PRO MOD</string>
-    <string name="notif_text">Overlay Activo</string>
+    <string name="notif_text">Activo</string>
 
     <string name="tab_status">ESTADO</string>
     <string name="tab_esp">ESP</string>

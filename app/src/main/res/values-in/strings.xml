@@ -3,19 +3,19 @@
     <string name="app_name">NEW PRO MOD</string>
     <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
-    <string name="main_subtitle">Overlay Gaming Pro</string>
+    <string name="main_subtitle">Suite Gaming Pro</string>
 
-    <string name="btn_start_overlay">MULAI OVERLAY</string>
-    <string name="btn_stop_overlay">HENTIKAN OVERLAY</string>
+    <string name="btn_start_overlay">MULAI</string>
+    <string name="btn_stop_overlay">HENTIKAN</string>
     <string name="btn_master_start">MULAI</string>
     <string name="lbl_starting_engine">Menjalankan engine...</string>
     <string name="toast_grant_overlay">Izinkan tampilan di atas aplikasi lain dulu</string>
     <string name="toast_overlay_started">NEW PRO MOD dimulai</string>
-    <string name="toast_overlay_stopped">Overlay dihentikan</string>
+    <string name="toast_overlay_stopped">Dihentikan</string>
 
-    <string name="notif_channel_name">Overlay NEW PRO MOD</string>
+    <string name="notif_channel_name">Layanan NEW PRO MOD</string>
     <string name="notif_title">NEW PRO MOD</string>
-    <string name="notif_text">Overlay Aktif</string>
+    <string name="notif_text">Aktif</string>
 
     <string name="tab_status">STATUS</string>
     <string name="tab_esp">ESP</string>
@@ -58,7 +58,7 @@
     <string name="lbl_log_shield">Perisai Log (iptables)</string>
     <string name="btn_exit_overlay">Keluar NEW PRO MOD</string>
 
-    <string name="lbl_st_overlay_perm">Izin Overlay:</string>
+    <string name="lbl_st_overlay_perm">Izin Tampilan:</string>
     <string name="lbl_st_brand">Merek:</string>
     <string name="lbl_st_engine">Engine:</string>
     <string name="lbl_st_protection">Proteksi:</string>

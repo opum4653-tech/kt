@@ -235,11 +235,14 @@ class FloatingMenuService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
+                        val dm = resources.displayMetrics
+                        val maxX = (dm.widthPixels - iconParams.width).coerceAtLeast(0)
+                        val maxY = (dm.heightPixels - iconParams.height).coerceAtLeast(0)
                         val dx = (event.rawX - touchX).toInt()
                         val dy = (event.rawY - touchY).toInt()
                         if (abs(dx) > 8 || abs(dy) > 8) moved = true
-                        iconParams.x = startX + dx
-                        iconParams.y = startY + dy
+                        iconParams.x = (startX + dx).coerceIn(0, maxX)
+                        iconParams.y = (startY + dy).coerceIn(0, maxY)
                         if (viewsAttached) wm.updateViewLayout(floatIconView, iconParams)
                         return true
                     }
@@ -298,8 +301,11 @@ class FloatingMenuService : Service() {
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        menuParams.x = startX + (event.rawX - touchX).toInt()
-                        menuParams.y = startY + (event.rawY - touchY).toInt()
+                        val dm = resources.displayMetrics
+                        val maxX = (dm.widthPixels - menuParams.width).coerceAtLeast(0)
+                        val maxY = (dm.heightPixels - menuParams.height).coerceAtLeast(0)
+                        menuParams.x = (startX + (event.rawX - touchX).toInt()).coerceIn(0, maxX)
+                        menuParams.y = (startY + (event.rawY - touchY).toInt()).coerceIn(0, maxY)
                         if (viewsAttached) wm.updateViewLayout(menuCardView, menuParams)
                         return true
                     }
@@ -635,7 +641,14 @@ class FloatingMenuService : Service() {
 
     private fun toggleMenu() {
         val show = menuCardView.visibility != View.VISIBLE
+        val dm = resources.displayMetrics
         if (show) {
+            val maxX = (dm.widthPixels - menuParams.width).coerceAtLeast(0)
+            val maxY = (dm.heightPixels - menuParams.height).coerceAtLeast(0)
+            menuParams.x = iconParams.x.coerceIn(0, maxX)
+            menuParams.y = iconParams.y.coerceIn(0, maxY)
+            if (viewsAttached) try { wm.updateViewLayout(menuCardView, menuParams) } catch (_: Exception) {}
+
             floatIconView.visibility = View.GONE
             menuCardView.visibility = View.VISIBLE
             menuCardView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))
@@ -643,6 +656,12 @@ class FloatingMenuService : Service() {
             else headerAnimator?.resume()
         } else {
             headerAnimator?.pause()
+            val maxX = (dm.widthPixels - iconParams.width).coerceAtLeast(0)
+            val maxY = (dm.heightPixels - iconParams.height).coerceAtLeast(0)
+            iconParams.x = menuParams.x.coerceIn(0, maxX)
+            iconParams.y = menuParams.y.coerceIn(0, maxY)
+            if (viewsAttached) try { wm.updateViewLayout(floatIconView, iconParams) } catch (_: Exception) {}
+
             menuCardView.visibility = View.GONE
             floatIconView.visibility = View.VISIBLE
             floatIconView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))

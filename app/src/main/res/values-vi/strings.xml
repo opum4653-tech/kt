@@ -3,19 +3,19 @@
     <string name="app_name">NEW PRO MOD</string>
     <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
-    <string name="main_subtitle">Overlay Gaming Pro</string>
+    <string name="main_subtitle">Bộ Công Cụ Pro</string>
 
-    <string name="btn_start_overlay">BẬT OVERLAY</string>
-    <string name="btn_stop_overlay">TẮT OVERLAY</string>
+    <string name="btn_start_overlay">BẬT</string>
+    <string name="btn_stop_overlay">TẮT</string>
     <string name="btn_master_start">BẮT ĐẦU</string>
     <string name="lbl_starting_engine">Đang khởi động...</string>
     <string name="toast_grant_overlay">Vui lòng cấp quyền hiển thị trên ứng dụng khác</string>
     <string name="toast_overlay_started">Đã bật NEW PRO MOD</string>
-    <string name="toast_overlay_stopped">Đã tắt Overlay</string>
+    <string name="toast_overlay_stopped">Đã tắt</string>
 
-    <string name="notif_channel_name">Overlay NEW PRO MOD</string>
+    <string name="notif_channel_name">Dịch vụ NEW PRO MOD</string>
     <string name="notif_title">NEW PRO MOD</string>
-    <string name="notif_text">Overlay đang hoạt động</string>
+    <string name="notif_text">Đang hoạt động</string>
 
     <string name="tab_status">TRẠNG THÁI</string>
     <string name="tab_esp">ESP</string>
@@ -58,7 +58,7 @@
     <string name="lbl_log_shield">Lá chắn Log (iptables)</string>
     <string name="btn_exit_overlay">Thoát NEW PRO MOD</string>
 
-    <string name="lbl_st_overlay_perm">Quyền Overlay:</string>
+    <string name="lbl_st_overlay_perm">Quyền Hiển Thị:</string>
     <string name="lbl_st_brand">Thương hiệu:</string>
     <string name="lbl_st_engine">Hệ thống:</string>
     <string name="lbl_st_protection">Bảo vệ:</string>

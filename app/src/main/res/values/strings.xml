@@ -3,21 +3,21 @@
     <string name="app_name">NEW PRO MOD</string>
     <string name="brand_title">NEW PRO MOD</string>
     <string name="brand_float_short">NEW</string>
-    <string name="main_subtitle">Pro Gaming Overlay</string>
+    <string name="main_subtitle">Pro Gaming Suite</string>
 
     <!-- Main Activity -->
-    <string name="btn_start_overlay">START OVERLAY</string>
-    <string name="btn_stop_overlay">STOP OVERLAY</string>
+    <string name="btn_start_overlay">START</string>
+    <string name="btn_stop_overlay">STOP</string>
     <string name="btn_master_start">START</string>
     <string name="lbl_starting_engine">Starting Engine...</string>
-    <string name="toast_grant_overlay">Grant overlay permission first</string>
-    <string name="toast_overlay_started">NEW PRO MOD overlay started</string>
-    <string name="toast_overlay_stopped">Overlay stopped</string>
+    <string name="toast_grant_overlay">Grant display permission first</string>
+    <string name="toast_overlay_started">NEW PRO MOD started</string>
+    <string name="toast_overlay_stopped">Stopped</string>
 
     <!-- Foreground Notification -->
-    <string name="notif_channel_name">NEW PRO MOD Overlay</string>
+    <string name="notif_channel_name">NEW PRO MOD Service</string>
     <string name="notif_title">NEW PRO MOD</string>
-    <string name="notif_text">Overlay Active</string>
+    <string name="notif_text">Active</string>
 
     <!-- Sidebar Tabs -->
     <string name="tab_status">STATUS</string>
@@ -65,7 +65,7 @@
     <string name="btn_exit_overlay">Exit NEW PRO MOD</string>
 
     <!-- Status Card Field Names -->
-    <string name="lbl_st_overlay_perm">Overlay Perm:</string>
+    <string name="lbl_st_overlay_perm">Permission:</string>
     <string name="lbl_st_brand">Brand:</string>
     <string name="lbl_st_engine">Engine:</string>
     <string name="lbl_st_protection">Protection:</string>
