@@ -13,8 +13,15 @@
         android:layout_height="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
+        android:paddingStart="10dp"
         android:paddingEnd="10dp">
+
+        <ImageView
+            android:id="@+id/ivHeaderLogo"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:contentDescription="@string/cd_logo"
+            android:src="@drawable/ic_launcher_fg" />
 
         <TextView
             android:id="@+id/tvHeaderTitle"
@@ -22,7 +29,8 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:gravity="center"
+            android:letterSpacing="0.08"
             android:text="@string/brand_title"
             android:textColor="@color/accent_purple_light"
             android:textSize="14sp"

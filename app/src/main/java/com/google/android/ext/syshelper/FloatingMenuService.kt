@@ -1,5 +1,6 @@
 package com.google.android.ext.syshelper
 
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,7 +8,10 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.PixelFormat
+import android.graphics.Shader
 import android.graphics.drawable.AnimationDrawable
 import android.os.Build
 import android.os.Handler
@@ -22,6 +26,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageButton
@@ -50,6 +55,8 @@ class FloatingMenuService : Service() {
     private lateinit var menuParams: WindowManager.LayoutParams
 
     private var statusSummaryText: TextView? = null
+    private var headerTitleView: TextView? = null
+    private var headerAnimator: ValueAnimator? = null
     private var skeletonMenuGroup: View? = null
     private var contentFrame: ViewGroup? = null
     private var statusPanelGroup: ViewGroup? = null
@@ -74,6 +81,7 @@ class FloatingMenuService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        ModConfig.load(this)
         startForegroundNotification()
 
         colorActiveAccent = getColor(R.color.accent_orange)
@@ -104,6 +112,8 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
+        headerAnimator?.cancel()
+        headerAnimator = null
         menuSkeletonAnims.forEach { it.stop() }
         try { NativeEngine.stop() } catch (_: Throwable) {}
         if (ModConfig.logShieldActive) {
@@ -250,6 +260,7 @@ class FloatingMenuService : Service() {
 
         val header = root.findViewById<View>(R.id.menuHeader)
         val closeBtn = root.findViewById<ImageButton>(R.id.btnCloseMenu)
+        headerTitleView = root.findViewById(R.id.tvHeaderTitle)
         statusSummaryText = root.findViewById(R.id.tvStatusSummary)
         skeletonMenuGroup = root.findViewById(R.id.skeletonMenuStatus)
         contentFrame = root.findViewById(R.id.contentFrame)
@@ -323,6 +334,7 @@ class FloatingMenuService : Service() {
 
         bindControls(root)
         selectTab(0)
+        setupHeaderReflexAnimation()
 
         menuParams = WindowManager.LayoutParams(
             dp(320), dp(248),
@@ -338,6 +350,35 @@ class FloatingMenuService : Service() {
         root.visibility = View.GONE
         menuCardView = root
         wm.addView(menuCardView, menuParams)
+    }
+
+    private fun setupHeaderReflexAnimation() {
+        val tv = headerTitleView ?: return
+        val cDeep = getColor(R.color.accent_purple_deep)
+        val cBright = getColor(R.color.accent_purple_light)
+        val cFlash = getColor(R.color.white)
+        val colors = intArrayOf(cDeep, cBright, cFlash, cBright, cDeep)
+        val positions = floatArrayOf(0f, 0.28f, 0.50f, 0.72f, 1f)
+        val shader = LinearGradient(0f, 0f, 200f, 32f, colors, positions, Shader.TileMode.MIRROR)
+        val matrix = Matrix()
+        tv.paint.shader = shader
+
+        headerAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3000L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = AccelerateDecelerateInterpolator()
+            addUpdateListener { anim ->
+                val f = anim.animatedValue as Float
+                val w = (tv.width.takeIf { it > 0 } ?: 200).toFloat()
+                val h = (tv.height.takeIf { it > 0 } ?: 32).toFloat()
+                val dx = (f * 2f - 1f) * w
+                val dy = kotlin.math.sin(f * Math.PI).toFloat() * (h * 0.65f)
+                matrix.setTranslate(dx, dy)
+                shader.setLocalMatrix(matrix)
+                tv.invalidate()
+            }
+        }
     }
 
     private fun applyResponsiveMenuBounds(recenter: Boolean) {
@@ -460,7 +501,10 @@ class FloatingMenuService : Service() {
     private fun bindSwitch(root: View, id: Int, initial: Boolean, onChanged: (Boolean) -> Unit) {
         val sw = root.findViewById<Switch>(id)
         sw.isChecked = initial
-        sw.setOnCheckedChangeListener { _, isChecked -> onChanged(isChecked) }
+        sw.setOnCheckedChangeListener { _, isChecked ->
+            onChanged(isChecked)
+            ModConfig.save(this)
+        }
     }
 
     private fun bindSeekBar(
@@ -487,7 +531,9 @@ class FloatingMenuService : Service() {
                 onChange(v)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                ModConfig.save(this@FloatingMenuService)
+            }
         })
     }
 
@@ -506,6 +552,7 @@ class FloatingMenuService : Service() {
             idx = (idx + 1) % options.size
             btn.text = "$label: ${options[idx]}"
             onSelect(idx)
+            ModConfig.save(this)
         }
     }
 
@@ -527,7 +574,10 @@ class FloatingMenuService : Service() {
             floatIconView.visibility = View.GONE
             menuCardView.visibility = View.VISIBLE
             menuCardView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))
+            if (headerAnimator?.isStarted != true) headerAnimator?.start()
+            else headerAnimator?.resume()
         } else {
+            headerAnimator?.pause()
             menuCardView.visibility = View.GONE
             floatIconView.visibility = View.VISIBLE
             floatIconView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))
@@ -538,16 +588,16 @@ class FloatingMenuService : Service() {
         val tv = statusSummaryText ?: return
         NativeEngine.refreshTelemetryFromActiveSlot()
         tv.text = buildString {
-            append("Brand:       ").append(getString(R.string.brand_title)).append('\n')
-            append("Engine:      ").append(if (ModConfig.kpmActive) getString(R.string.status_active) else getString(R.string.status_offline)).append('\n')
-            append("Protection:  ").append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
-            append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting))
+            append(getString(R.string.lbl_st_brand)).append(' ').append(getString(R.string.brand_title)).append('\n')
+            append(getString(R.string.lbl_st_engine)).append(' ').append(if (ModConfig.kpmActive) getString(R.string.status_active) else getString(R.string.status_offline)).append('\n')
+            append(getString(R.string.lbl_st_protection)).append(' ').append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
+            append(getString(R.string.lbl_st_pid)).append(' ').append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting))
             if (ModConfig.suDenied) append(" (GRANT SU!)")
             append('\n')
-            append("In Match:    ").append(if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_lobby))
+            append(getString(R.string.lbl_st_in_match)).append(' ').append(if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_lobby))
             append(" [").append(ModConfig.diagStage).append("]\n")
-            append("Enemies:     ").append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
-            append("Log Shield:  ").append(if (ModConfig.logShieldActive) getString(R.string.status_active) else getString(R.string.status_off))
+            append(getString(R.string.lbl_st_enemies)).append(' ').append(ModConfig.enemyCount).append(" (").append(ModConfig.loopMs).append("ms)\n")
+            append(getString(R.string.lbl_st_shield)).append(' ').append(if (ModConfig.logShieldActive) getString(R.string.status_active) else getString(R.string.status_off))
         }
         if (!menuSkeletonLoaded) {
             menuSkeletonLoaded = true

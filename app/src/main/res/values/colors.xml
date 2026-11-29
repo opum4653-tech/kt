@@ -5,25 +5,25 @@
     <color name="bg_float_icon">#EA110D1B</color>
     <color name="bg_activity">#FF0D0A16</color>
     <color name="bg_sidebar">#00000000</color>
-    <color name="bg_sidebar_active">#FF261B3E</color>
-    <color name="bg_card">#FF1B152C</color>
-    <color name="bg_pill_btn">#FF2A1F44</color>
-    <color name="bg_close_btn">#FF241B38</color>
-    <color name="bg_exit_btn">#FFB8283D</color>
-    <color name="divider_purple">#FF231A38</color>
-    <color name="launcher_bg_start">#FF24163D</color>
-    <color name="launcher_bg_end">#FF0C0915</color>
+    <color name="bg_sidebar_active">#FF261838</color>
+    <color name="bg_card">#FF1B142B</color>
+    <color name="bg_pill_btn">#FF2A193B</color>
+    <color name="bg_close_btn">#FF241835</color>
+    <color name="bg_exit_btn">#FFA30093</color>
+    <color name="divider_purple">#FF261838</color>
+    <color name="launcher_bg_start">#FFA30093</color>
+    <color name="launcher_bg_end">#FF110D1B</color>
 
     <!-- Controls (Switch & SeekBar) -->
-    <color name="switch_track_off">#FF342A4E</color>
-    <color name="seekbar_track_bg">#FF2D2345</color>
-    <color name="seekbar_thumb">#FFFF3B57</color>
+    <color name="switch_track_off">#FF34254A</color>
+    <color name="seekbar_track_bg">#FF2D1E42</color>
+    <color name="seekbar_thumb">#FFE32BD1</color>
 
-    <!-- Accents (Purple Dark + Red) -->
-    <color name="accent_orange">#FFFF2E4C</color>
-    <color name="accent_orange_light">#FFFF5C75</color>
-    <color name="accent_purple_deep">#FF7B2CBF</color>
-    <color name="accent_purple_light">#FFC77DFF</color>
+    <!-- Main App Colors (#A30093 & #E32BD1) -->
+    <color name="accent_orange">#FFE32BD1</color>
+    <color name="accent_orange_light">#FFE32BD1</color>
+    <color name="accent_purple_deep">#FFA30093</color>
+    <color name="accent_purple_light">#FFE32BD1</color>
 
     <!-- Typography & Icons -->
     <color name="text_primary">#FFF2EEFF</color>
@@ -32,7 +32,7 @@
     <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
 
-    <!-- ESP Overlay Colors -->
+    <!-- ESP Overlay Colors (Red FOV & Line) -->
     <color name="esp_fov">#DCFF2E4C</color>
     <color name="esp_line">#FFFF2E4C</color>
     <color name="esp_hp_bg">#AA0F0F14</color>

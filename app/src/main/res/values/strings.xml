@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NEW ONE PRO</string>
-    <string name="brand_title">NEW ONE PRO</string>
+    <string name="app_name">NEW PRO</string>
+    <string name="brand_title">NEW PRO</string>
     <string name="brand_float_short">NEW</string>
     <string name="main_subtitle">Pro Gaming Overlay</string>
 
@@ -9,12 +9,12 @@
     <string name="btn_start_overlay">START OVERLAY</string>
     <string name="btn_stop_overlay">STOP OVERLAY</string>
     <string name="toast_grant_overlay">Grant overlay permission first</string>
-    <string name="toast_overlay_started">NEW ONE PRO overlay started</string>
+    <string name="toast_overlay_started">NEW PRO overlay started</string>
     <string name="toast_overlay_stopped">Overlay stopped</string>
 
     <!-- Foreground Notification -->
-    <string name="notif_channel_name">NEW ONE PRO Overlay</string>
-    <string name="notif_title">NEW ONE PRO</string>
+    <string name="notif_channel_name">NEW PRO Overlay</string>
+    <string name="notif_title">NEW PRO</string>
     <string name="notif_text">Overlay Active</string>
 
     <!-- Sidebar Tabs -->
@@ -23,6 +23,7 @@
     <string name="tab_aim">AIM</string>
     <string name="tab_sys">SYS</string>
     <string name="cd_close">Close</string>
+    <string name="cd_logo">Logo</string>
 
     <!-- ESP Controls -->
     <string name="lbl_esp_box">ESP Box</string>
@@ -59,9 +60,19 @@
     <!-- SYS Controls -->
     <string name="lbl_streamer_mode">Streamer Mode (Block Rec/SS)</string>
     <string name="lbl_log_shield">Log Shield (iptables)</string>
-    <string name="btn_exit_overlay">Exit NEW ONE PRO</string>
+    <string name="btn_exit_overlay">Exit NEW PRO</string>
 
-    <!-- Status Labels -->
+    <!-- Status Card Field Names -->
+    <string name="lbl_st_overlay_perm">Overlay Perm:</string>
+    <string name="lbl_st_brand">Brand:</string>
+    <string name="lbl_st_engine">Engine:</string>
+    <string name="lbl_st_protection">Protection:</string>
+    <string name="lbl_st_pid">Game PID:</string>
+    <string name="lbl_st_in_match">In Match:</string>
+    <string name="lbl_st_enemies">Enemies:</string>
+    <string name="lbl_st_shield">Log Shield:</string>
+
+    <!-- Status Values -->
     <string name="status_granted">GRANTED</string>
     <string name="status_required">REQUIRED</string>
     <string name="status_active">ACTIVE</string>

@@ -35,6 +35,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ModConfig.load(this)
         setContentView(R.layout.activity_main)
 
         statusContainer = findViewById(R.id.mainStatusContainer)
@@ -117,22 +118,22 @@ class MainActivity : Activity() {
         val physOk = (kpmBits and 2) != 0
 
         statusView.text = buildString {
-            append("Overlay Perm: ").append(
+            append(getString(R.string.lbl_st_overlay_perm)).append(' ').append(
                 if (Settings.canDrawOverlays(this@MainActivity)) getString(R.string.status_granted)
                 else getString(R.string.status_required)
             ).append('\n')
-            append("Engine:       ").append(
+            append(getString(R.string.lbl_st_engine)).append(' ').append(
                 if (kpmOk) getString(R.string.status_active_jni)
                 else getString(R.string.status_offline)
             ).append('\n')
-            append("Protection:   ").append(
+            append(getString(R.string.lbl_st_protection)).append(' ').append(
                 if (physOk) getString(R.string.status_enabled)
                 else getString(R.string.status_unknown)
             ).append('\n')
-            append("Game PID:     ").append(
+            append(getString(R.string.lbl_st_pid)).append(' ').append(
                 if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_idle)
             ).append('\n')
-            append("In Match:     ").append(
+            append(getString(R.string.lbl_st_in_match)).append(' ').append(
                 if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_no)
             )
         }
