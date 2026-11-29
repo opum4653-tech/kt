@@ -55,14 +55,19 @@ object NativeEngine {
 
     @Volatile private var watcherRunning = false
     private var watcherThread: Thread? = null
+    private var espViewRef: EspOverlayView? = null
     private var cachedPid = -1
     private var cachedBase = 0L
     private var lastBaseAttemptMs = 0L
 
     fun start(espView: EspOverlayView) {
+        espViewRef = espView
         for (i in 0 until NUM_SLOTS) {
             slotBuffers[i] = nativeGetSlotBuffer(i)?.order(ByteOrder.LITTLE_ENDIAN)
             vmBuffers[i] = nativeGetVmBuffer(i)?.order(ByteOrder.LITTLE_ENDIAN)
+        }
+        if (espView.width > 0 && espView.height > 0) {
+            nativeSetScreenSize(espView.width, espView.height)
         }
         syncConfig()
         nativeInit(espView)
@@ -176,7 +181,7 @@ object NativeEngine {
                     if (now - lastLogMs >= 1000L) {
                         lastLogMs = now
                         AutoLogger.log(
-                            "CPP_ENG stage=${ModConfig.diagStage} ms=${ModConfig.loopMs} kpm=${ModConfig.kpmActive} pid=${ModConfig.gamePid} base=0x${ModConfig.il2cppBase.toString(16)} inMatch=${ModConfig.inMatch} out=${ModConfig.enemyCount}"
+                            "CPP_ENG stage=${ModConfig.diagStage} ms=${ModConfig.loopMs} kpm=${ModConfig.kpmActive} pid=${ModConfig.gamePid} base=0x${ModConfig.il2cppBase.toString(16)} inMatch=${ModConfig.inMatch} out=${ModConfig.enemyCount} draw=${espViewRef?.lastDrawnCount ?: -1} sz=${espViewRef?.lastSize ?: "0"}"
                         )
                     }
                 } catch (_: Throwable) {

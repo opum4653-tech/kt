@@ -77,6 +77,9 @@ class EspOverlayView(context: Context) : View(context) {
     private val toeXY = FloatArray(2)
     private val vm = FloatArray(16)
 
+    @Volatile var lastDrawnCount = 0
+    @Volatile var lastSize = "0x0"
+
     // Called from C++ engine threads via Pure JNI
     @Suppress("unused")
     fun onEngineTick() {
@@ -95,6 +98,7 @@ class EspOverlayView(context: Context) : View(context) {
         val w = width
         val h = height
         if (w <= 0 || h <= 0) return
+        lastSize = "${w}x${h}"
 
         val cx = w * 0.5f
         val cy = h * 0.5f
@@ -144,7 +148,7 @@ class EspOverlayView(context: Context) : View(context) {
             val isVisible = bb.get(base + 38) != 0.toByte()
             val hpValid = bb.get(base + 39) != 0.toByte()
 
-            if (!ModConfig.espShowBots && isBot) continue
+            if (ModConfig.espHideBots && isBot) continue
 
             if (!QuaternionMath.worldToScreen(vm, headX, headY + 0.18f, headZ, w, h, headXY)) {
                 continue
@@ -222,6 +226,7 @@ class EspOverlayView(context: Context) : View(context) {
                 canvas.drawText(label, centerX, ty, textPaint)
             }
         }
+        lastDrawnCount = drawnEnemies
 
         if (ModConfig.espCount) {
             val badge = if (drawnEnemies > 0) "ENEMIES: $drawnEnemies" else "CLEAR"

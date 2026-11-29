@@ -467,7 +467,7 @@ class FloatingMenuService : Service() {
         bindSwitch(root, R.id.swEspDist, ModConfig.espDistance) { ModConfig.espDistance = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swEspName, ModConfig.espName) { ModConfig.espName = it; NativeEngine.syncConfig() }
         bindSwitch(root, R.id.swEspCount, ModConfig.espCount) { ModConfig.espCount = it; NativeEngine.syncConfig() }
-        bindSwitch(root, R.id.swShowBots, ModConfig.espShowBots) { ModConfig.espShowBots = it }
+        bindSwitch(root, R.id.swShowBots, ModConfig.espHideBots) { ModConfig.espHideBots = it }
         bindSeekBar(root, R.id.sbEspMaxDist, R.id.tvEspMaxDist, getString(R.string.lbl_esp_max_dist), "m", 50, 400, ModConfig.espMaxDist.toInt()) {
             ModConfig.espMaxDist = it.toFloat()
         }

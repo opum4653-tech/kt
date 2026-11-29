@@ -38,7 +38,7 @@
     <string name="lbl_esp_distance">Distance</string>
     <string name="lbl_esp_name">Player Name</string>
     <string name="lbl_esp_count">Enemy Count</string>
-    <string name="lbl_show_bots">Show Bots</string>
+    <string name="lbl_show_bots">Hide Bots</string>
     <string name="lbl_esp_max_dist">ESP Max Dist</string>
 
     <!-- AIM Controls -->

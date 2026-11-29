@@ -34,7 +34,7 @@
     <string name="lbl_esp_distance">দূরত্ব</string>
     <string name="lbl_esp_name">প্লেয়ার নাম</string>
     <string name="lbl_esp_count">শত্রু সংখ্যা</string>
-    <string name="lbl_show_bots">বট দেখান</string>
+    <string name="lbl_show_bots">বট লুকান</string>
     <string name="lbl_esp_max_dist">ESP সর্বোচ্চ দূরত্ব</string>
 
     <string name="lbl_aim_enable">এইমবট চালু করুন</string>
