@@ -400,13 +400,13 @@ class FloatingMenuService : Service() {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || sw >= sh
 
         val baseDim = minOf(sw, sh)
-        val baseW = (baseDim * 0.88f).toInt().coerceIn(dp(280), dp(350))
-        val baseH = (baseDim * 0.72f).toInt().coerceIn(dp(235), dp(295)).coerceAtMost(sh - dp(20))
+        val baseW = (baseDim * 0.76f).toInt().coerceIn(dp(240), dp(280))
+        val baseH = (baseDim * 0.60f).toInt().coerceIn(dp(200), dp(245)).coerceAtMost(sh - dp(24))
 
         val targetW = if (isLandscape) {
-            (baseW * 1.68f).toInt().coerceAtMost(sw - dp(24))
+            (baseW * 1.50f).toInt().coerceIn(dp(340), dp(410)).coerceAtMost(sw - dp(32))
         } else {
-            baseW.coerceAtMost(sw - dp(16))
+            baseW.coerceAtMost(sw - dp(20))
         }
         val targetH = baseH
 

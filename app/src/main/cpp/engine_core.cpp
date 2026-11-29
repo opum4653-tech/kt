@@ -273,16 +273,20 @@ static ChainInfo resolve_chain(int pid, uint64_t base) {
                     int32_t cnt  = g_kpm.rpm<int32_t>(pid, d + Offsets::Dict::Count);
                     if (!is_valid_ptr(ent) || cnt < 0 || cnt > 500) continue;
                     int usable = 0;
-                    int sampleN = std::min(cnt, 24);
-                    if (sampleN > 0 && g_kpm.read_mem(pid, ent + Offsets::Dict::ArrayHeader,
-                                                      sampleBlock, static_cast<size_t>(sampleN) * sizeof(DictEntry))) {
-                        for (int si = 0; si < sampleN; ++si) {
+                    int attempts = 0;
+                    for (int baseI = 0; baseI < cnt && usable < 8 && attempts < 24; baseI += 24) {
+                        int sampleN = std::min(cnt - baseI, 24);
+                        if (!g_kpm.read_mem(pid, ent + Offsets::Dict::ArrayHeader + static_cast<uint64_t>(baseI) * sizeof(DictEntry),
+                                            sampleBlock, static_cast<size_t>(sampleN) * sizeof(DictEntry))) {
+                            continue;
+                        }
+                        for (int si = 0; si < sampleN && usable < 8 && attempts < 24; ++si) {
                             uint64_t ep = sampleBlock[si].value;
                             if (ep < 0x100000000ULL || !is_valid_ptr(ep) || ep == lp) continue;
+                            attempts++;
                             if (g_kpm.rpm<uint8_t>(pid, ep + Offsets::Player::IsDead) != 0) continue;
                             if (is_valid_ptr(g_kpm.rpm<uint64_t>(pid, ep + Offsets::Player::HeadTF))) {
                                 usable++;
-                                if (usable >= 8) break;
                             }
                         }
                     }

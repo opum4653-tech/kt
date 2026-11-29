@@ -40,10 +40,10 @@
     <color name="esp_text">#FFFFFFFF</color>
     <color name="esp_text_stroke">#DC000000</color>
     <color name="esp_pill_bg">#C30E121C</color>
-    <color name="esp_enemy_knocked">#FFFFC300</color>
-    <color name="esp_enemy_bot">#FF00E1FF</color>
+    <color name="esp_enemy_knocked">#FFFF2E4C</color>
+    <color name="esp_enemy_bot">#FFFF2E4C</color>
     <color name="esp_enemy_visible">#FFFF2E4C</color>
-    <color name="esp_enemy_occluded">#FFD9384E</color>
+    <color name="esp_enemy_occluded">#FFFF2E4C</color>
     <color name="esp_count_danger_stroke">#FFFF3C55</color>
     <color name="esp_count_danger_text">#FFFF5F73</color>
     <color name="esp_count_safe_stroke">#FF37DC8C</color>
