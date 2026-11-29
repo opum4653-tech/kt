@@ -310,11 +310,11 @@ class FloatingMenuService : Service() {
     private fun setupHeaderReflexAnimation() {
         val tv = headerTitleView ?: return
         val colors = intArrayOf(
-            Color.parseColor("#FF7B2CBF"),
-            Color.parseColor("#FFC77DFF"),
-            Color.parseColor("#FFFF9E44"),
-            Color.parseColor("#FFC77DFF"),
-            Color.parseColor("#FF7B2CBF")
+            getColor(R.color.accent_purple_deep),
+            getColor(R.color.accent_purple_light),
+            getColor(R.color.accent_orange_light),
+            getColor(R.color.accent_purple_light),
+            getColor(R.color.accent_purple_deep)
         )
         val positions = floatArrayOf(0f, 0.28f, 0.50f, 0.72f, 1f)
         val shader = LinearGradient(0f, 0f, 220f, 36f, colors, positions, Shader.TileMode.MIRROR)

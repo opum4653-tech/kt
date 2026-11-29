@@ -13,6 +13,16 @@ import kotlin.math.min
 
 class EspOverlayView(context: Context) : View(context) {
 
+    private val colorFov = context.getColor(R.color.esp_fov)
+    private val colorKnocked = context.getColor(R.color.esp_enemy_knocked)
+    private val colorBot = context.getColor(R.color.esp_enemy_bot)
+    private val colorVisible = context.getColor(R.color.esp_enemy_visible)
+    private val colorOccluded = context.getColor(R.color.esp_enemy_occluded)
+    private val colorDangerStroke = context.getColor(R.color.esp_count_danger_stroke)
+    private val colorDangerText = context.getColor(R.color.esp_count_danger_text)
+    private val colorSafeStroke = context.getColor(R.color.esp_count_safe_stroke)
+    private val colorSafeText = context.getColor(R.color.esp_count_safe_text)
+
     private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.6f
@@ -24,23 +34,23 @@ class EspOverlayView(context: Context) : View(context) {
     private val fovPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.0f
-        color = Color.argb(180, 0, 230, 255)
+        color = colorFov
     }
     private val hpBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.argb(170, 15, 15, 20)
+        color = context.getColor(R.color.esp_hp_bg)
     }
     private val hpFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
+        color = context.getColor(R.color.esp_text)
         textSize = 26f
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
     }
     private val textStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(220, 0, 0, 0)
+        color = context.getColor(R.color.esp_text_stroke)
         textSize = 26f
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -49,7 +59,7 @@ class EspOverlayView(context: Context) : View(context) {
     }
     private val pillBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.argb(195, 14, 18, 28)
+        color = context.getColor(R.color.esp_pill_bg)
     }
     private val pillStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -89,7 +99,7 @@ class EspOverlayView(context: Context) : View(context) {
         val cy = h * 0.5f
 
         if (ModConfig.aimEnabled && ModConfig.aimShowFov) {
-            fovPaint.color = Color.argb(180, 0, 230, 255)
+            fovPaint.color = colorFov
             canvas.drawCircle(cx, cy, ModConfig.aimFov, fovPaint)
         }
 
@@ -157,10 +167,10 @@ class EspOverlayView(context: Context) : View(context) {
             val right = centerX + boxW * 0.5f
 
             val primaryColor = when {
-                isKnocked -> Color.rgb(255, 195, 0)
-                isBot -> Color.rgb(0, 225, 255)
-                isVisible -> Color.rgb(255, 55, 85)
-                else -> Color.rgb(255, 140, 50)
+                isKnocked -> colorKnocked
+                isBot -> colorBot
+                isVisible -> colorVisible
+                else -> colorOccluded
             }
 
             if (ModConfig.espLine) {
@@ -218,8 +228,8 @@ class EspOverlayView(context: Context) : View(context) {
             val ph = 50f
             val py = 28f
             pillRect.set(cx - pw * 0.5f, py, cx + pw * 0.5f, py + ph)
-            pillStroke.color = if (drawnEnemies > 0) Color.rgb(255, 60, 85) else Color.rgb(55, 220, 140)
-            countText.color = if (drawnEnemies > 0) Color.rgb(255, 95, 115) else Color.rgb(110, 245, 175)
+            pillStroke.color = if (drawnEnemies > 0) colorDangerStroke else colorSafeStroke
+            countText.color = if (drawnEnemies > 0) colorDangerText else colorSafeText
             canvas.drawRoundRect(pillRect, 25f, 25f, pillBgPaint)
             canvas.drawRoundRect(pillRect, 25f, 25f, pillStroke)
             canvas.drawText(badge, cx, py + 34f, countText)
