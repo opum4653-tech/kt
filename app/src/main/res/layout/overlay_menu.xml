@@ -269,19 +269,10 @@
                         <ProgressBar
                             android:id="@+id/pbEngineStart"
                             style="?android:attr/progressBarStyleSmall"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
                             android:indeterminate="true"
                             android:indeterminateTint="@color/accent_purple_light" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:text="@string/lbl_starting_engine"
-                            android:textColor="@color/text_primary"
-                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
 

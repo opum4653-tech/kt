@@ -418,10 +418,13 @@ class FloatingMenuService : Service() {
         }
     }
 
-    private fun selectTab(idx: Int) {
+    private fun selectTab(idx: Int, animate: Boolean = true) {
         currentTab = idx
-        contentFrame?.let {
-            TransitionManager.beginDelayedTransition(it, Fade().setDuration(150))
+        if (animate) {
+            contentFrame?.let {
+                TransitionManager.endTransitions(it)
+                TransitionManager.beginDelayedTransition(it, Fade(Fade.IN).setDuration(150))
+            }
         }
         for (i in tabViews.indices) {
             val active = (i == idx)
@@ -536,15 +539,19 @@ class FloatingMenuService : Service() {
                 if (ok) {
                     engineStarted = true
                     uiHandler.removeCallbacks(statusTicker)
+                    statusPanelGroup?.let { TransitionManager.endTransitions(it) }
+                    contentFrame?.let { TransitionManager.endTransitions(it) }
                     menuRootGroup?.let {
-                        TransitionManager.beginDelayedTransition(it, AutoTransition().setDuration(280))
+                        TransitionManager.endTransitions(it)
+                        TransitionManager.beginDelayedTransition(it, Fade(Fade.IN).setDuration(220))
                     }
+                    layoutStartProgress?.visibility = View.GONE
                     tabViews[0].visibility = View.GONE
                     panelViews[0].visibility = View.GONE
                     tabViews[1].visibility = View.VISIBLE
                     tabViews[2].visibility = View.VISIBLE
                     tabViews[3].visibility = View.VISIBLE
-                    selectTab(1)
+                    selectTab(1, animate = false)
                 } else {
                     statusPanelGroup?.let {
                         TransitionManager.beginDelayedTransition(it, Fade().setDuration(180))
