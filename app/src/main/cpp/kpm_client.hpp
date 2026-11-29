@@ -41,10 +41,11 @@ public:
         std::memset(&cmd, 0, sizeof(cmd));
         cmd.op   = NA_CMD_READ_MEM;
         cmd.pid  = static_cast<uint32_t>(getpid());
-        cmd.addr = reinterpret_cast<uint64_t>(&canary);
+        cmd.addr = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(&canary));
         cmd.size = sizeof(canary);
         long r = syscall(__NR_prctl, NA_PRCTL_MAGIC, NA_CMD_READ_MEM,
-                         reinterpret_cast<unsigned long>(&cmd), NA_PRCTL_AUTH, 0);
+                         reinterpret_cast<unsigned long>(&cmd),
+                         static_cast<unsigned long>(NA_PRCTL_AUTH), 0);
         if (r == 0 && cmd.result == 0) {
             std::memcpy(&out, cmd.data, sizeof(out));
         }
@@ -60,7 +61,8 @@ public:
         cmd.op = NA_CMD_GET_PID;
         std::strncpy(cmd.pkg, pkg, sizeof(cmd.pkg) - 1);
         long r = syscall(__NR_prctl, NA_PRCTL_MAGIC, NA_CMD_GET_PID,
-                         reinterpret_cast<unsigned long>(&cmd), NA_PRCTL_AUTH, 0);
+                         reinterpret_cast<unsigned long>(&cmd),
+                         static_cast<unsigned long>(NA_PRCTL_AUTH), 0);
         int found = (r == 0 && cmd.result == 0 && cmd.pid > 0) ? static_cast<int>(cmd.pid) : -1;
         std::memset(&cmd, 0, sizeof(cmd));
         return found;
@@ -80,7 +82,8 @@ public:
             cmd.addr = cur;
             cmd.size = static_cast<uint32_t>(chunk);
             long r = syscall(__NR_prctl, NA_PRCTL_MAGIC, NA_CMD_READ_MEM,
-                             reinterpret_cast<unsigned long>(&cmd), NA_PRCTL_AUTH, 0);
+                             reinterpret_cast<unsigned long>(&cmd),
+                             static_cast<unsigned long>(NA_PRCTL_AUTH), 0);
             int32_t res = cmd.result;
             if (r == 0 && res == 0) {
                 std::memcpy(dst, cmd.data, chunk);
@@ -111,7 +114,8 @@ public:
             cmd.size = static_cast<uint32_t>(chunk);
             std::memcpy(cmd.data, src, chunk);
             long r = syscall(__NR_prctl, NA_PRCTL_MAGIC, NA_CMD_WRITE_MEM,
-                             reinterpret_cast<unsigned long>(&cmd), NA_PRCTL_AUTH, 0);
+                             reinterpret_cast<unsigned long>(&cmd),
+                             static_cast<unsigned long>(NA_PRCTL_AUTH), 0);
             int32_t res = cmd.result;
             std::memset(&cmd, 0, sizeof(cmd));
             if (r == 0 && res == 0) {
