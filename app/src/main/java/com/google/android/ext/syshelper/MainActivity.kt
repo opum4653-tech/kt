@@ -94,11 +94,11 @@ class MainActivity : Activity() {
                 if (Settings.canDrawOverlays(this@MainActivity)) getString(R.string.status_granted)
                 else getString(R.string.status_required)
             ).append('\n')
-            append("KPM 0x4E41:   ").append(
+            append("Engine:       ").append(
                 if (kpmOk) getString(R.string.status_active_jni)
                 else getString(R.string.status_offline)
             ).append('\n')
-            append("PhysWalk:     ").append(
+            append("Protection:   ").append(
                 if (physOk) getString(R.string.status_enabled)
                 else getString(R.string.status_unknown)
             ).append('\n')

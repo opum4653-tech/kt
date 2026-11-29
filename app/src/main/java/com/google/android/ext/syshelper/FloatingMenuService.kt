@@ -1,17 +1,12 @@
 package com.google.android.ext.syshelper
 
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.PixelFormat
-import android.graphics.Shader
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -22,7 +17,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.AnimationUtils
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -50,8 +45,6 @@ class FloatingMenuService : Service() {
     private lateinit var menuParams: WindowManager.LayoutParams
 
     private var statusSummaryText: TextView? = null
-    private var headerTitleView: TextView? = null
-    private var headerAnimator: ValueAnimator? = null
 
     private lateinit var tabViews: Array<LinearLayout>
     private lateinit var tabIcons: Array<ImageView>
@@ -101,8 +94,6 @@ class FloatingMenuService : Service() {
     override fun onDestroy() {
         viewsAttached = false
         uiHandler.removeCallbacks(statusTicker)
-        headerAnimator?.cancel()
-        headerAnimator = null
         try { NativeEngine.stop() } catch (_: Throwable) {}
         if (ModConfig.logShieldActive) {
             Thread { NativeEngine.applyLogShield(false) }.start()
@@ -231,7 +222,6 @@ class FloatingMenuService : Service() {
 
         val header = root.findViewById<View>(R.id.menuHeader)
         val closeBtn = root.findViewById<ImageButton>(R.id.btnCloseMenu)
-        headerTitleView = root.findViewById(R.id.tvHeaderTitle)
         statusSummaryText = root.findViewById(R.id.tvStatusSummary)
 
         closeBtn.setOnClickListener { toggleMenu() }
@@ -293,7 +283,6 @@ class FloatingMenuService : Service() {
 
         bindControls(root)
         selectTab(0)
-        setupHeaderReflexAnimation()
 
         val maxW = (resources.displayMetrics.widthPixels - dp(24)).coerceAtLeast(dp(260))
         val menuW = minOf(dp(330), maxW)
@@ -306,43 +295,12 @@ class FloatingMenuService : Service() {
             gravity = Gravity.TOP or Gravity.START
             x = dp(12)
             y = dp(72)
+            windowAnimations = android.R.style.Animation_Dialog
         }
 
         root.visibility = View.GONE
         menuCardView = root
         wm.addView(menuCardView, menuParams)
-    }
-
-    private fun setupHeaderReflexAnimation() {
-        val tv = headerTitleView ?: return
-        val colors = intArrayOf(
-            getColor(R.color.accent_purple_deep),
-            getColor(R.color.accent_purple_light),
-            getColor(R.color.accent_orange_light),
-            getColor(R.color.accent_purple_light),
-            getColor(R.color.accent_purple_deep)
-        )
-        val positions = floatArrayOf(0f, 0.28f, 0.50f, 0.72f, 1f)
-        val shader = LinearGradient(0f, 0f, 220f, 36f, colors, positions, Shader.TileMode.MIRROR)
-        val matrix = Matrix()
-        tv.paint.shader = shader
-
-        headerAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 3200L
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            interpolator = AccelerateDecelerateInterpolator()
-            addUpdateListener { anim ->
-                val f = anim.animatedValue as Float
-                val w = (tv.width.takeIf { it > 0 } ?: 220).toFloat()
-                val h = (tv.height.takeIf { it > 0 } ?: 36).toFloat()
-                val dx = (f * 2f - 1f) * w
-                val dy = kotlin.math.sin(f * Math.PI).toFloat() * (h * 0.65f)
-                matrix.setTranslate(dx, dy)
-                shader.setLocalMatrix(matrix)
-                tv.invalidate()
-            }
-        }
     }
 
     private fun selectTab(idx: Int) {
@@ -493,12 +451,14 @@ class FloatingMenuService : Service() {
 
     private fun toggleMenu() {
         val show = menuCardView.visibility != View.VISIBLE
-        menuCardView.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
-            if (headerAnimator?.isStarted != true) headerAnimator?.start()
-            else headerAnimator?.resume()
+            floatIconView.visibility = View.GONE
+            menuCardView.visibility = View.VISIBLE
+            menuCardView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))
         } else {
-            headerAnimator?.pause()
+            menuCardView.visibility = View.GONE
+            floatIconView.visibility = View.VISIBLE
+            floatIconView.startAnimation(AnimationUtils.loadAnimation(this, android.R.anim.fade_in))
         }
     }
 
@@ -506,11 +466,10 @@ class FloatingMenuService : Service() {
         val tv = statusSummaryText ?: return
         NativeEngine.refreshTelemetryFromActiveSlot()
         tv.text = buildString {
-            append("Brand:       ").append(getString(R.string.brand_title)).append(" (v2.0-cpp-jni)\n")
-            append("KPM 0x4E41:  ").append(if (ModConfig.kpmActive) getString(R.string.status_active) else getString(R.string.status_offline)).append('\n')
-            append("PhysWalk:    ").append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
-            append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting)).append('\n')
-            append("il2cpp Base: 0x").append(ModConfig.il2cppBase.toString(16))
+            append("Brand:       ").append(getString(R.string.brand_title)).append('\n')
+            append("Engine:      ").append(if (ModConfig.kpmActive) getString(R.string.status_active) else getString(R.string.status_offline)).append('\n')
+            append("Protection:  ").append(if (ModConfig.physWalk) getString(R.string.status_enabled) else getString(R.string.status_unknown)).append('\n')
+            append("Game PID:    ").append(if (ModConfig.gamePid > 0) ModConfig.gamePid else getString(R.string.status_waiting))
             if (ModConfig.suDenied) append(" (GRANT SU!)")
             append('\n')
             append("In Match:    ").append(if (ModConfig.inMatch) getString(R.string.status_yes) else getString(R.string.status_lobby))
