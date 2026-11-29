@@ -72,7 +72,7 @@ class FloatingMenuService : Service() {
     private lateinit var tabViews: Array<LinearLayout>
     private lateinit var tabIcons: Array<ImageView>
     private lateinit var tabLabels: Array<TextView>
-    private lateinit var panelViews: Array<LinearLayout>
+    private lateinit var panelViews: Array<View>
 
     private var currentTab = 0
     @Volatile private var viewsAttached = false
@@ -400,12 +400,12 @@ class FloatingMenuService : Service() {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE || sw >= sh
 
         val targetW = if (isLandscape) {
-            (sw * 0.56f).toInt().coerceIn(dp(340), dp(520)).coerceAtMost(sw - dp(24))
+            (sw * 0.64f).toInt().coerceIn(dp(380), dp(560)).coerceAtMost(sw - dp(20))
         } else {
-            (sw * 0.88f).toInt().coerceIn(dp(280), dp(420)).coerceAtMost(sw - dp(24))
+            (sw * 0.94f).toInt().coerceIn(dp(300), dp(440)).coerceAtMost(sw - dp(16))
         }
         val targetH = if (isLandscape) {
-            (sh * 0.72f).toInt().coerceIn(dp(240), dp(360)).coerceAtMost(sh - dp(24))
+            (sh * 0.74f).toInt().coerceIn(dp(240), dp(360)).coerceAtMost(sh - dp(20))
         } else {
             (sh * 0.36f).toInt().coerceIn(dp(230), dp(320)).coerceAtMost(sh - dp(48))
         }

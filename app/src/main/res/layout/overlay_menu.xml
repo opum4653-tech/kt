@@ -10,7 +10,7 @@
     <LinearLayout
         android:id="@+id/menuHeader"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="38dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="10dp"
@@ -18,8 +18,8 @@
 
         <ImageView
             android:id="@+id/ivHeaderLogo"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:contentDescription="@string/cd_logo"
             android:src="@drawable/ic_launcher_fg" />
 
@@ -38,8 +38,8 @@
 
         <ImageButton
             android:id="@+id/btnCloseMenu"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
             android:background="@drawable/bg_close_btn"
             android:contentDescription="@string/cd_close"
             android:padding="5dp"
@@ -52,38 +52,38 @@
         android:layout_height="1dp"
         android:background="@color/divider_purple" />
 
-    <!-- Split Body: Left Sidebar + Right Content -->
+    <!-- Split Body: Slim Left Sidebar + 2-Column Content -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- Left Sidebar Rail (Same body color, compact tabs) -->
+        <!-- Slim Left Sidebar Rail (50dp) -->
         <LinearLayout
             android:id="@+id/sidebarRail"
-            android:layout_width="64dp"
+            android:layout_width="50dp"
             android:layout_height="match_parent"
             android:background="@drawable/bg_sidebar_rail"
             android:gravity="center_horizontal|top"
             android:orientation="vertical"
-            android:paddingStart="6dp"
+            android:paddingStart="4dp"
             android:paddingTop="8dp"
-            android:paddingEnd="6dp"
+            android:paddingEnd="4dp"
             android:paddingBottom="8dp">
 
             <LinearLayout
                 android:id="@+id/tabStatus"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="36dp"
                 android:layout_marginBottom="4dp"
                 android:gravity="center"
                 android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/iconTabStatus"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@drawable/ic_tab_status" />
 
                 <TextView
@@ -94,14 +94,14 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_status"
                     android:textColor="@color/text_muted"
-                    android:textSize="9sp"
+                    android:textSize="8sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabEsp"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="36dp"
                 android:layout_marginBottom="4dp"
                 android:gravity="center"
                 android:orientation="vertical"
@@ -109,8 +109,8 @@
 
                 <ImageView
                     android:id="@+id/iconTabEsp"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@drawable/ic_tab_esp" />
 
                 <TextView
@@ -121,14 +121,14 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_esp"
                     android:textColor="@color/text_muted"
-                    android:textSize="9sp"
+                    android:textSize="8sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabAim"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="36dp"
                 android:layout_marginBottom="4dp"
                 android:gravity="center"
                 android:orientation="vertical"
@@ -136,8 +136,8 @@
 
                 <ImageView
                     android:id="@+id/iconTabAim"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@drawable/ic_tab_aim" />
 
                 <TextView
@@ -148,22 +148,22 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_aim"
                     android:textColor="@color/text_muted"
-                    android:textSize="9sp"
+                    android:textSize="8sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/tabSys"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
+                android:layout_height="36dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/iconTabSys"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@drawable/ic_tab_sys" />
 
                 <TextView
@@ -174,33 +174,32 @@
                     android:fontFamily="sans-serif-medium"
                     android:text="@string/tab_sys"
                     android:textColor="@color/text_muted"
-                    android:textSize="9sp"
+                    android:textSize="8sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Right Content Scroll -->
-        <ScrollView
+        <!-- Content Frame -->
+        <FrameLayout
+            android:id="@+id/contentFrame"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:fillViewport="true"
-            android:padding="10dp"
-            android:scrollbars="none">
+            android:padding="8dp">
 
-            <FrameLayout
-                android:id="@+id/contentFrame"
+            <!-- TAB 0: STATUS -->
+            <ScrollView
+                android:id="@+id/panelStatus"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:scrollbars="none">
 
-                <!-- TAB 0: STATUS -->
                 <LinearLayout
-                    android:id="@+id/panelStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical">
 
-                    <!-- Official Android XML Skeleton Placeholder -->
                     <LinearLayout
                         android:id="@+id/skeletonMenuStatus"
                         android:layout_width="match_parent"
@@ -239,15 +238,14 @@
                         android:lineSpacingExtra="5dp"
                         android:padding="12dp"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:visibility="gone" />
 
-                    <!-- Master START Button & Official Android ProgressBar -->
                     <Button
                         android:id="@+id/btnMasterStart"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="8dp"
                         android:background="@drawable/bg_start_btn"
                         android:fontFamily="sans-serif-medium"
                         android:text="@string/btn_master_start"
@@ -259,8 +257,8 @@
                     <LinearLayout
                         android:id="@+id/layoutStartProgress"
                         android:layout_width="match_parent"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="10dp"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="8dp"
                         android:background="@drawable/bg_row_card"
                         android:gravity="center"
                         android:orientation="horizontal"
@@ -275,330 +273,248 @@
                             android:indeterminateTint="@color/accent_purple_light" />
                     </LinearLayout>
                 </LinearLayout>
+            </ScrollView>
 
-                <!-- TAB 1: ESP -->
-                <LinearLayout
-                    android:id="@+id/panelEsp"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+            <!-- TAB 1: ESP (Left=Switches, Right=Sliders & Buttons) -->
+            <LinearLayout
+                android:id="@+id/panelEsp"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_box" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspBox" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_line" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspLine" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
+                        android:orientation="vertical">
 
-                    <Button
-                        android:id="@+id/btnLineAnchor"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_pill_btn"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/lbl_line_anchor"
-                        android:textAllCaps="false"
-                        android:textColor="@color/accent_orange_light"
-                        android:textSize="12sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_box" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspBox" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_line" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspLine" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_health" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspHealth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_distance" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_name" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_count" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swEspCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_show_bots" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swShowBots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_health" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspHealth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        android:orientation="vertical">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:background="@drawable/bg_row_card" android:orientation="vertical" android:paddingStart="10dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                            <TextView android:id="@+id/tvEspMaxDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_esp_max_dist" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                            <SeekBar android:id="@+id/sbEspMaxDist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnLineAnchor"
+                            android:layout_width="match_parent"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_pill_btn"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/lbl_line_anchor"
+                            android:textAllCaps="false"
+                            android:textColor="@color/accent_orange_light"
+                            android:textSize="11sp" />
                     </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+
+            <!-- TAB 2: AIM (Left=Switches, Right=Sliders & Buttons) -->
+            <LinearLayout
+                android:id="@+id/panelAim"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_distance" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        android:orientation="vertical">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_enable" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swAimEnable" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_show_fov" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swAimShowFov" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_ignore_knocked" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swAimIgnoreKnocked" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_ignore_bots" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swAimIgnoreBots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
                     </LinearLayout>
+                </ScrollView>
+
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_name" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        android:orientation="vertical">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:orientation="vertical" android:paddingStart="10dp" android:paddingTop="6dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                            <TextView android:id="@+id/tvAimFov" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_fov" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                            <SeekBar android:id="@+id/sbAimFov" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:orientation="vertical" android:paddingStart="10dp" android:paddingTop="6dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                            <TextView android:id="@+id/tvAimSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_smooth" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                            <SeekBar android:id="@+id/sbAimSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:orientation="vertical" android:paddingStart="10dp" android:paddingTop="6dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                            <TextView android:id="@+id/tvAimMaxDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_max_dist" android:textColor="@color/text_secondary" android:textSize="11sp" />
+                            <SeekBar android:id="@+id/sbAimMaxDist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnAimTrigger"
+                            android:layout_width="match_parent"
+                            android:layout_height="32dp"
+                            android:layout_marginBottom="5dp"
+                            android:background="@drawable/bg_pill_btn"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/lbl_aim_trigger"
+                            android:textAllCaps="false"
+                            android:textColor="@color/accent_orange_light"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnAimBone"
+                            android:layout_width="match_parent"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_pill_btn"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/lbl_aim_bone"
+                            android:textAllCaps="false"
+                            android:textColor="@color/accent_orange_light"
+                            android:textSize="11sp" />
                     </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+
+            <!-- TAB 3: SYS (Left=Switches, Right=Actions) -->
+            <LinearLayout
+                android:id="@+id/panelSys"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_esp_count" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swEspCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        android:orientation="vertical">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="5dp" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_streamer_mode" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swStreamerMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_row_card" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="8dp" android:paddingTop="6dp" android:paddingEnd="6dp" android:paddingBottom="6dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_log_shield" android:textColor="@color/text_primary" android:textSize="11sp" />
+                            <Switch android:id="@+id/swLogShield" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        </LinearLayout>
                     </LinearLayout>
+                </ScrollView>
+
+                <ScrollView
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_show_bots" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swShowBots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
+                        android:orientation="vertical">
+
+                        <Button
+                            android:id="@+id/btnExitOverlay"
+                            android:layout_width="match_parent"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_exit_btn"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/btn_exit_overlay"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="12sp" />
                     </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_row_card"
-                        android:orientation="vertical"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-                        <TextView android:id="@+id/tvEspMaxDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_esp_max_dist" android:textColor="@color/text_secondary" android:textSize="12sp" />
-                        <SeekBar android:id="@+id/sbEspMaxDist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- TAB 2: AIM -->
-                <LinearLayout
-                    android:id="@+id/panelAim"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_enable" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swAimEnable" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_show_fov" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swAimShowFov" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:orientation="vertical"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-                        <TextView android:id="@+id/tvAimFov" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_fov" android:textColor="@color/text_secondary" android:textSize="12sp" />
-                        <SeekBar android:id="@+id/sbAimFov" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:orientation="vertical"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-                        <TextView android:id="@+id/tvAimSmooth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_smooth" android:textColor="@color/text_secondary" android:textSize="12sp" />
-                        <SeekBar android:id="@+id/sbAimSmooth" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
-                    </LinearLayout>
-
-                    <Button
-                        android:id="@+id/btnAimTrigger"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_pill_btn"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/lbl_aim_trigger"
-                        android:textAllCaps="false"
-                        android:textColor="@color/accent_orange_light"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/btnAimBone"
-                        android:layout_width="match_parent"
-                        android:layout_height="36dp"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_pill_btn"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/lbl_aim_bone"
-                        android:textAllCaps="false"
-                        android:textColor="@color/accent_orange_light"
-                        android:textSize="12sp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_ignore_knocked" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swAimIgnoreKnocked" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_aim_ignore_bots" android:textColor="@color/text_primary" android:textSize="13sp" />
-                        <Switch android:id="@+id/swAimIgnoreBots" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_row_card"
-                        android:orientation="vertical"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="10dp">
-                        <TextView android:id="@+id/tvAimMaxDist" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:text="@string/lbl_aim_max_dist" android:textColor="@color/text_secondary" android:textSize="12sp" />
-                        <SeekBar android:id="@+id/sbAimMaxDist" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:progressDrawable="@drawable/seekbar_progress" android:splitTrack="false" android:thumb="@drawable/seekbar_thumb" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- TAB 3: SYS -->
-                <LinearLayout
-                    android:id="@+id/panelSys"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="6dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_streamer_mode" android:textColor="@color/text_primary" android:textSize="12sp" />
-                        <Switch android:id="@+id/swStreamerMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:background="@drawable/bg_row_card"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="8dp"
-                        android:paddingEnd="10dp"
-                        android:paddingBottom="8dp">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif" android:text="@string/lbl_log_shield" android:textColor="@color/text_primary" android:textSize="12sp" />
-                        <Switch android:id="@+id/swLogShield" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track" />
-                    </LinearLayout>
-
-                    <Button
-                        android:id="@+id/btnExitOverlay"
-                        android:layout_width="match_parent"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_exit_btn"
-                        android:fontFamily="sans-serif-medium"
-                        android:text="@string/btn_exit_overlay"
-                        android:textAllCaps="false"
-                        android:textColor="@color/white"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </FrameLayout>
-        </ScrollView>
+                </ScrollView>
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>
